@@ -63,6 +63,15 @@ namespace GMS_Project.Data
                 .HasOne(b => b.Employee)
                 .WithMany(e => e.Bookings)
                 .HasForeignKey(b => b.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict); // manually handle deletes
+
+            // -----------------------
+            // Attendance → Employee
+            // -----------------------
+            modelBuilder.Entity<Attendance>()
+                .HasOne(a => a.Employee)
+                .WithMany()
+                .HasForeignKey(a => a.EmployeeId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // -----------------------

@@ -9,6 +9,9 @@ namespace GMS_Project.Models
         public int EmployeeId { get; set; }
 
         [Required]
+        public DateOnly Date { get; set; }
+
+        [Required]
         public string? Status { get; set; }
 
         public Employee? Employee { get; set; }
