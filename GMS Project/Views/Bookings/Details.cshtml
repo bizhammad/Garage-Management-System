@@ -1,0 +1,136 @@
+﻿@model GMS_Project.Models.Booking
+@{
+    ViewData["Title"] = "Booking Details";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-10 col-xl-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="text-center my-2">Booking Details - #@Model.ID</h3>
+                </div>
+                <div class="card-body">
+
+                    <!-- Top Row: Customer & Vehicle -->
+                    <div class="row mb-4">
+                        <!-- Customer Details -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-light shadow-sm h-100">
+                                <div class="card-header bg-black text-white fw-bold">Customer Details</div>
+                                <div class="card-body">
+                                    <p><strong>Name:</strong> @Model.Customer?.Name</p>
+                                    <p><strong>Email:</strong> @Model.Customer?.Email</p>
+                                    <p><strong>Phone:</strong> @Model.Customer?.Phone</p>
+                                    <p><strong>Address:</strong> @Model.Customer?.Address</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vehicle Details -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-light shadow-sm h-100">
+                                <div class="card-header bg-black text-white fw-bold">Vehicle Details</div>
+                                <div class="card-body">
+                                    <p><strong>Make:</strong> @Model.Vehicle?.Make</p>
+                                    <p><strong>Model:</strong> @Model.Vehicle?.Model</p>
+                                    <p><strong>Year:</strong> @Model.Vehicle?.Year</p>
+                                    <p><strong>Plate No:</strong> @Model.Vehicle?.PlateNo</p>
+                                    <p><strong>Chassis No:</strong> @Model.Vehicle?.ChassisNo</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Booking & Employee -->
+                    <div class="row mb-4">
+                        <!-- Booking Details -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-light shadow-sm h-100">
+                                <div class="card-header bg-black text-white fw-bold">Booking Details</div>
+                                <div class="card-body">
+                                    <p><strong>Status:</strong> @Model.Status</p>
+                                    <p><strong>Booking Date:</strong> @Model.BookingDate.ToString("dd MMM yyyy HH:mm")</p>
+                                    <p><strong>Delivery Date:</strong> @(Model.DeliveryDate.HasValue? Model.DeliveryDate.Value.ToString("dd MMM yyyy HH:mm") : "N/A")</p>
+                                    <p><strong>Remarks:</strong> @Model.Remarks</p>
+                                    <p><strong>Created At:</strong> @(Model.CreatedAt.HasValue? Model.CreatedAt.Value.ToString("dd MMM yyyy HH:mm") : "N/A")</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Employee Details -->
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-light shadow-sm h-100">
+                                <div class="card-header bg-black text-white fw-bold">Assigned Employee</div>
+                                <div class="card-body">
+                                    <p><strong>Name:</strong> @Model.Employee?.Name</p>
+                                    <p><strong>Role:</strong> @Model.Employee?.Role</p>
+                                    <p><strong>Salary:</strong> @Model.Employee?.Salary.ToString()</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Booking Services -->
+                    <div class="mb-4">
+                        <div class="card border-light shadow-sm">
+                            <div class="card-header bg-black text-white fw-bold">Services</div>
+                            <div class="card-body">
+                                @if (Model.BookingServices != null && Model.BookingServices.Any())
+                                {
+                                    <table class="table table-bordered table-striped">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Service Name</th>
+                                                <th>Description</th>
+                                                <th>Price</th>
+                                                <th>Quantity</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var s in Model.BookingServices)
+                                            {
+                                                <tr>
+                                                    <td>@s.ServiceName</td>
+                                                    <td>@s.Description</td>
+                                                    <td>@s.ServicePrice.ToString()</td>
+                                                    <td>@s.Quantity</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                }
+                                else
+                                {
+                                    <p>No services added.</p>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Edit" asp-route-id="@Model.ID" class="btn btn-warning">
+                            <i class="fas fa-edit me-2"></i> Edit Booking
+                        </a>
+
+                        @if (ViewBag.InvoiceExists)
+                        {
+                            <a asp-controller="Invoices" asp-action="ViewInvoice" asp-route-id="@ViewBag.InvoiceId" class="btn btn-success">
+                                <i class="fas fa-file-invoice me-2"></i> View Invoice
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Invoices" asp-action="GenerateInvoice" asp-route-bookingId="@Model.ID" class="btn btn-primary">
+                                <i class="fas fa-file-invoice-dollar me-2"></i> Generate Invoice
+                            </a>
+                        }
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

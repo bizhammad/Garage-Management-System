@@ -1,0 +1,100 @@
+﻿@model GMS_Project.ViewModels.VehicleDetailsVM
+
+@{
+    ViewData["Title"] = "Vehicle Details";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container-fluid mt-3">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>Vehicle Details</h2>
+        <a href="/vehicles" class="btn btn-dark">Back to List</a>
+    </div>
+
+    <!-- Vehicle Info Card -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-black text-white">
+            <h5 class="mb-0">Vehicle Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-2">
+                <div class="col-md-3"><strong>ID:</strong> @Model.ID</div>
+                <div class="col-md-3"><strong>Make:</strong> @Model.Make</div>
+                <div class="col-md-3"><strong>Model:</strong> @Model.Model</div>
+                <div class="col-md-3"><strong>Year:</strong> @Model.Year</div>
+                <div class="col-md-3"><strong>Plate No:</strong> @Model.PlateNo</div>
+                <div class="col-md-3"><strong>Color:</strong> @Model.Color</div>
+                <div class="col-md-3"><strong>Chassis No:</strong> @Model.ChassisNo</div>
+                <div class="col-md-3"><strong>Created At:</strong> @Model.CreatedAt?.ToString("yyyy-MMM-dd HH:mm")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Info Card -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-black text-white">
+            <h5 class="mb-0">Customer Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="row mb-2">
+                <div class="col-md-3"><strong>ID:</strong> @Model.CustomerID</div>
+                <div class="col-md-3"><strong>Name:</strong> @Model.CustomerName</div>
+                <div class="col-md-3"><strong>Phone:</strong> @Model.CustomerPhone</div>
+                <div class="col-md-3"><strong>Email:</strong> @Model.CustomerEmail</div>
+                <div class="col-md-6"><strong>Address:</strong> @Model.CustomerAddress</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bookings Card -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-black text-white">
+            <h5 class="mb-0">Active Bookings (@Model.Bookings.Count)</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0">
+                    <thead class="table-success">
+                        <tr>
+                            <th>#</th>
+                            <th>Date</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int bi = 1;
+                            foreach (var b in Model.Bookings)
+                            {
+                                <tr>
+                                    <td>@bi</td>
+                                    <td>@b.BookingDate.ToString("yyyy-MMM-dd")</td>
+                                    <td>@b.Service</td>
+                                    <td>
+                                        <span class="badge @(b.Status == "Completed" ? "bg-success" : "bg-info")">@b.Status</span>
+                                    </td>
+                                    <td>@b.Remarks</td>
+                                    <td>@b.CreatedAt.ToString("yyyy-MMM-dd HH:mm")</td>
+                                    <td>
+                                        <a class="btn btn-sm btn-primary" href="/bookings/details/@b.ID">Details</a>
+                                    </td>
+                                </tr>
+                                bi++;
+                            }
+                        }
+                        @if (!Model.Bookings.Any())
+                        {
+                            <tr><td colspan="7" class="text-center">No bookings found.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>

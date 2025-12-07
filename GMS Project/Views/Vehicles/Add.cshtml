@@ -1,0 +1,133 @@
+﻿@model GMS_Project.ViewModels.VehicleListVM
+@{
+    ViewData["Title"] = "Add Vehicle";
+    var customers = ViewBag.Customers as List<GMS_Project.Models.Customer>;
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-10 col-xl-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="text-center font-weight-light my-2">@ViewData["Title"]</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Add" method="post">
+
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <label for="CustomerId" class="form-label fw-bold">Select Customer</label>
+                                <select asp-for="CustomerId" class="form-select" id="CustomerId" required>
+                                    <option value="">-- Select Customer --</option>
+                                    @foreach (var customer in customers)
+                                    {
+                                        <option value="@customer.ID"
+                                                data-name="@customer.Name"
+                                                data-email="@customer.Email"
+                                                data-phone="@customer.Phone">
+                                            @customer.Name (@customer.Email) - @customer.Phone
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="p-3 mb-4 bg-light rounded border" id="customerDetails" style="display:none;">
+                            <h5 class="mb-2 text-dark">Customer Information</h5>
+                            <p class="mb-1"><strong>Name:</strong> <span id="custName" class="text-dark"></span></p>
+                            <p class="mb-1"><strong>Email:</strong> <span id="custEmail" class="text-dark"></span></p>
+                            <p class="mb-0"><strong>Phone:</strong> <span id="custPhone" class="text-dark"></span></p>
+                        </div>
+
+                        <h5 class="mb-3 text-secondary">Vehicle Details</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Make" class="form-label"></label>
+                                <input asp-for="Make" class="form-control" required />
+                                <span asp-validation-for="Make" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Model" class="form-label"></label>
+                                <input asp-for="Model" class="form-control" required />
+                                <span asp-validation-for="Model" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Year" class="form-label"></label>
+                                <input asp-for="Year" type="number" class="form-control" />
+                                <span asp-validation-for="Year" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="PlateNo" class="form-label"></label>
+                                <input asp-for="PlateNo" class="form-control" required />
+                                <span asp-validation-for="PlateNo" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Color" class="form-label"></label>
+                                <input asp-for="Color" class="form-control" />
+                                <span asp-validation-for="Color" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="ChassisNo" class="form-label"></label>
+                                <input asp-for="ChassisNo" class="form-control" />
+                                <span asp-validation-for="ChassisNo" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-dark btn-lg">
+                                <i class="fas fa-plus-circle me-2"></i> Add Vehicle
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+
+
+<script>
+    $(document).ready(function () {
+        // Initialize Select2 with the Bootstrap 5 theme
+        $('#CustomerId').select2({
+            placeholder: "Search and select a customer...",
+            allowClear: true,
+            theme: "bootstrap-5", // Ensure you link the Select2 Bootstrap 5 theme CSS above
+            width: '100%'
+        });
+
+        // Show customer details when selected (Original functionality restored)
+        $('#CustomerId').on('change', function () {
+            var selected = $(this).find(':selected');
+            if ($(this).val()) {
+                // Fetch data from the option's data attributes
+                $('#custName').text(selected.data('name'));
+                $('#custEmail').text(selected.data('email'));
+                $('#custPhone').text(selected.data('phone'));
+                $('#customerDetails').slideDown();
+            } else {
+                $('#customerDetails').slideUp();
+                // Clear the data when nothing is selected
+                $('#custName').text('');
+                $('#custEmail').text('');
+                $('#custPhone').text('');
+            }
+        });
+
+        // Trigger change on load if an option is already selected (for validation/pre-selected data)
+        $('#CustomerId').trigger('change');
+    });
+</script>

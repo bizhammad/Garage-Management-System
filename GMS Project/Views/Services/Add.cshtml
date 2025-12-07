@@ -1,0 +1,45 @@
+﻿@model GMS_Project.Models.Service
+
+@{
+    ViewData["Title"] = "Add Service";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-black text-white">
+                    <h3 class="text-center font-weight-light my-2">@ViewData["Title"]</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label for="Name" class="form-label fw-bold">Service Name</label>
+                            <input type="text" class="form-control" id="Name" name="Name" value="@Model?.Name" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Description" class="form-label fw-bold">Description</label>
+                            <textarea class="form-control" id="Description" name="Description" rows="3">@Model?.Description</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="Price" class="form-label fw-bold">Price</label>
+                            <input type="number" step="0.01" class="form-control" id="Price" name="Price" value="@Model?.Price" required />
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-dark btn-lg">
+                                <i class="fas fa-plus-circle me-2"></i> Add Service
+                            </button>
+                            <a href="/services" class="btn btn-secondary btn-lg mt-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

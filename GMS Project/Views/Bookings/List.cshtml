@@ -1,0 +1,85 @@
+﻿@model List<GMS_Project.ViewModels.BookingListVM>
+
+@{
+    ViewData["Title"] = "Bookings";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-start align-items-start">
+        <h4 class="my-1">Bookings</h4>
+        <a href="bookings/add" class="btn btn-dark btn ms-2">Add Booking</a>
+    </div>
+
+    <div class="card-body">
+        <!-- Search Input -->
+        <input type="text" id="bookingSearch" class="form-control mb-3" placeholder="Search by Booking ID, Customer Name, Vehicle Make, Model, Year, Plate No, Booking Date, Status">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped" id="bookingsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Booking ID</th>
+                        <th>Customer Name</th>
+                        <th>Vehicle Make</th>
+                        <th>Vehicle Model</th>
+                        <th>Vehicle Year</th>
+                        <th>Vehicle Plate No</th>
+                        <th>Booking Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Count > 0)
+                    {
+                        int i = 1;
+                        foreach (var c in Model)
+                        {
+                            <tr>
+                                <td>@i</td>
+                                <td>@c.ID</td>
+                                <td>@c.CustomerName</td>
+                                <td>@c.VehicleMake</td>
+                                <td>@c.VehicleModel</td>
+                                <td>@c.VehicleYear</td>
+                                <td>@c.VehiclePlateNo</td>
+                                <td>@c.BookingDate</td>
+                                <td>@c.Status</td>
+                                <td>
+                                    <a class="btn btn-sm btn-dark" href="/bookings/edit/@c.ID">Edit</a>
+                                    <a class="btn btn-sm btn-secondary" href="/bookings/details/@c.ID">View</a>
+                                    
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="10" class="text-center">No bookings found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Client-side Search Script -->
+<script>
+    const searchInput = document.getElementById("bookingSearch");
+    const table = document.getElementById("bookingsTable").getElementsByTagName("tbody")[0];
+
+    searchInput.addEventListener("keyup", function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = table.getElementsByTagName("tr");
+
+        for (let i = 0; i < rows.length; i++) {
+            const rowText = rows[i].textContent.toLowerCase();
+            rows[i].style.display = rowText.includes(searchTerm) ? "" : "none";
+        }
+    });
+</script>

@@ -1,0 +1,74 @@
+﻿@model List<GMS_Project.Models.Service>
+
+@{
+    ViewData["Title"] = "Services";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-start align-items-start">
+        <h4 class="my-1">Services</h4>
+        <a href="/services/add" class="btn btn-dark btn ms-2">Add Service</a>
+    </div>
+
+    <div class="card-body">
+        <!-- Search Input -->
+        <input type="text" id="serviceSearch" class="form-control mb-3" placeholder="Search by ID, Name, Description, Price">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped" id="servicesTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Price</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Count > 0)
+                    {
+                        int i = 1;
+                        foreach (var s in Model)
+                        {
+                            <tr>
+                                <td>@i</td>
+                                <td>@s.Name</td>
+                                <td>@s.Description</td>
+                                <td>@s.Price.ToString()</td>
+                                <td>
+                                    <a class="btn btn-sm btn-dark" href="/services/edit/@s.ID">Edit</a>
+                                    <a class="btn btn-sm btn-danger" href="/services/delete/@s.ID">Delete</a>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center">No services found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Client-side Search Script -->
+<script>
+    const searchInput = document.getElementById("serviceSearch");
+    const table = document.getElementById("servicesTable").getElementsByTagName("tbody")[0];
+
+    searchInput.addEventListener("keyup", function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = table.getElementsByTagName("tr");
+
+        for (let i = 0; i < rows.length; i++) {
+            const rowText = rows[i].textContent.toLowerCase();
+            rows[i].style.display = rowText.includes(searchTerm) ? "" : "none";
+        }
+    });
+</script>

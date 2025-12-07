@@ -1,0 +1,55 @@
+﻿@model GMS_Project.Models.Vehicle
+
+@{
+    ViewData["Title"] = "Delete Vehicle";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container mt-3">
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white">
+            <h4 class="mb-0">Delete Vehicle</h4>
+        </div>
+        <div class="card-body">
+
+            @if (ViewBag.CannotDelete)
+            {
+                <div class="alert alert-warning">
+                    <h5>Cannot delete this vehicle!</h5>
+                    <p>
+                        This vehicle has associated <strong>bookings</strong>. Please remove them first before deleting.
+                    </p>
+                    <a href="/vehicles" class="btn btn-secondary">Back to List</a>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-danger">
+                    <h5>Are you sure?</h5>
+                    <p>Once deleted, this vehicle record cannot be recovered!</p>
+                </div>
+
+                <!-- Vehicle Details -->
+                <table class="table table-bordered mb-3">
+                    <tr><th>ID</th><td>@Model.ID</td></tr>
+                    <tr><th>Customer</th><td>@Model.Customer?.Name</td></tr>
+                    <tr><th>Make</th><td>@Model.Make</td></tr>
+                    <tr><th>Model</th><td>@Model.Model</td></tr>
+                    <tr><th>Year</th><td>@Model.Year</td></tr>
+                    <tr><th>Plate No</th><td>@Model.PlateNo</td></tr>
+                    <tr><th>Color</th><td>@Model.Color</td></tr>
+                    <tr><th>Chassis No</th><td>@Model.ChassisNo</td></tr>
+                    <tr><th>Created At</th><td>@Model.CreatedAt</td></tr>
+                </table>
+
+                <form asp-action="DeleteConfirmed" asp-route-id="@Model.ID" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Yes, Delete Vehicle</button>
+                    <a href="/vehicles" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            }
+        </div>
+    </div>
+
+</div>

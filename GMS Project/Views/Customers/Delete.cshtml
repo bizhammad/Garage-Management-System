@@ -1,0 +1,55 @@
+﻿@model GMS_Project.Models.Customer
+
+@{
+    ViewData["Title"] = "Delete Customer";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container mt-3">
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white">
+            <h4 class="mb-0">Delete Customer</h4>
+        </div>
+        <div class="card-body">
+
+            @if (ViewBag.CannotDelete)
+            {
+                <div class="alert alert-warning">
+                    <h5>Cannot delete this customer!</h5>
+                    <p>
+                        This customer has associated <strong>
+                            @(Model.Vehicles.Any() ? "vehicles" : "")
+                            @(Model.Vehicles.Any() && Model.Bookings.Any() ? " and " : "")
+                            @(Model.Bookings.Any() ? "bookings" : "")
+                        </strong>. Please remove them first before deleting.
+                    </p>
+                    <a href="/customers" class="btn btn-secondary">Back to List</a>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-danger">
+                    <h5>Are you sure?</h5>
+                    <p>Once deleted, this customer record cannot be recovered!</p>
+                </div>
+
+                <!-- Customer Details -->
+                <table class="table table-bordered mb-3">
+                    <tr><th>ID</th><td>@Model.ID</td></tr>
+                    <tr><th>Name</th><td>@Model.Name</td></tr>
+                    <tr><th>Phone</th><td>@Model.Phone</td></tr>
+                    <tr><th>Email</th><td>@Model.Email</td></tr>
+                    <tr><th>Address</th><td>@Model.Address</td></tr>
+                </table>
+
+                <form asp-action="DeleteConfirmed" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Yes, Delete Customer</button>
+                    <a href="/customers" class="btn btn-secondary ms-2">Cancel</a>
+                </form>
+            }
+        </div>
+    </div>
+
+</div>

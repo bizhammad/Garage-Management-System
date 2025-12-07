@@ -1,0 +1,118 @@
+﻿@model GMS_Project.ViewModels.VehicleListVM
+@{
+    ViewData["Title"] = "Edit Vehicle";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+    var customers = ViewBag.Customers as List<GMS_Project.Models.Customer> ?? new List<GMS_Project.Models.Customer>();
+}
+
+<section class="container-fluid py-4">
+    <div class="card shadow-sm">
+        <div class="card-header bg-black text-white">
+            <h4 class="mb-0">Edit Vehicle</h4>
+        </div>
+
+        <div class="card-body">
+            <form asp-action="Edit" asp-controller="Vehicles" asp-route-id="@Model.ID" method="post">
+                @Html.AntiForgeryToken()
+
+                <!-- Hidden ID -->
+                <input type="hidden" name="ID" value="@Model.ID" />
+
+                <div class="row g-3">
+
+                    <!-- Customer Selection -->
+                    <div class="col-md-6">
+                        <label class="form-label">Customer</label>
+
+                        
+                                <h3>Change Vehicle Ownership</h3>
+                                <select asp-for="CustomerId"
+                                        asp-items="@(new SelectList(customers, "ID", "Name", Model.CustomerId))"
+                                        class="form-select" id="CustomerId" required>
+                                    <option value="">-- Select Customer --</option>
+                                </select>
+                            
+                        
+                    </div>
+
+                    <!-- Customer Details -->
+                    <div class="col-md-6">
+                        <div id="customerDetails" class="border p-3 rounded">
+                            <h4>Current Owner Details:</h4>
+                            <p class="mb-1"><strong>Name:</strong> <span id="custName">@customers.FirstOrDefault(c => c.ID == Model.CustomerId)?.Name</span></p>
+                            <p class="mb-1"><strong>Email:</strong> <span id="custEmail">@customers.FirstOrDefault(c => c.ID == Model.CustomerId)?.Email</span></p>
+                            <p class="mb-0"><strong>Phone:</strong> <span id="custPhone">@customers.FirstOrDefault(c => c.ID == Model.CustomerId)?.Phone</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Vehicle Details -->
+                    <div class="col-md-4">
+                        <label class="form-label">Make</label>
+                        <input type="text" name="Make" value="@Model.Make" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Model</label>
+                        <input type="text" name="Model" value="@Model.Model" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Year</label>
+                        <input type="text" name="Year" value="@Model.Year" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Plate No</label>
+                        <input type="text" name="PlateNo" value="@Model.PlateNo" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Color</label>
+                        <input type="text" name="Color" value="@Model.Color" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Chassis No</label>
+                        <input type="text" name="ChassisNo" value="@Model.ChassisNo" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-warning">Update Vehicle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- jQuery + Select2 -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        // Initialize Select2 on the original <select>
+        $('#CustomerId').select2({
+            placeholder: "Select a customer",
+            allowClear: true,
+            width: '100%'
+        });
+
+        // Customer details display
+        function updateCustomerDetails() {
+            var selected = $('#CustomerId').find(':selected');
+            if ($('#CustomerId').val()) {
+                $('#custName').text(selected.data('name'));
+                $('#custEmail').text(selected.data('email'));
+                $('#custPhone').text(selected.data('phone'));
+                $('#customerDetails').show();
+            } else {
+                $('#customerDetails').hide();
+            }
+        }
+
+        updateCustomerDetails();
+        $('#CustomerId').on('change', updateCustomerDetails);
+    });
+</script>

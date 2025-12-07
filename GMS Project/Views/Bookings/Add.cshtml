@@ -1,0 +1,288 @@
+﻿@model GMS_Project.ViewModels.BookingListVM
+@{
+    ViewData["Title"] = "Add Booking";
+    var customers = ViewBag.Customers as List<GMS_Project.Models.Customer>;
+    var vehicles = ViewBag.Vehicles as List<GMS_Project.Models.Vehicle>;
+    var employees = ViewBag.Employees as List<GMS_Project.Models.Employee>;
+    var services = ViewBag.Services as List<GMS_Project.Models.Service>;
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-10 col-xl-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="text-center font-weight-light my-2">@ViewData["Title"]</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddBooking" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!-- Customer Dropdown -->
+                        <div class="mb-3">
+                            <label asp-for="CustomerID" class="form-label fw-bold">Select Customer</label>
+                            <select id="CustomerID" name="CustomerID" class="form-select searchable" required>
+                                <option value="">-- Select Customer --</option>
+                                @foreach (var customer in customers)
+                                {
+                                    <option value="@customer.ID" data-name="@customer.Name" data-email="@customer.Email" data-phone="@customer.Phone">
+                                        @customer.Name (@customer.Phone)
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Customer Details -->
+                        <div class="p-3 mb-4 bg-light rounded border" id="customerDetails" style="display:none;">
+                            <h5 class="mb-2 text-dark">Customer Information</h5>
+                            <p class="mb-1"><strong>ID:</strong> <span id="custID" class="text-dark"></span></p>
+                            <p class="mb-1"><strong>Name:</strong> <span id="custName" class="text-dark"></span></p>
+                            <p class="mb-1"><strong>Email:</strong> <span id="custEmail" class="text-dark"></span></p>
+                            <p class="mb-0"><strong>Phone:</strong> <span id="custPhone" class="text-dark"></span></p>
+                        </div>
+
+                        <!-- Vehicle Dropdown -->
+                        <div class="mb-3" id="vehicleDiv" style="display:none;">
+                            <label asp-for="VehicleID" class="form-label fw-bold">Select Vehicle</label>
+                            <select id="VehicleID" name="VehicleID" class="form-select searchable" required>
+                                <option value="">-- Select Vehicle --</option>
+                            </select>
+                        </div>
+
+                        <!-- Vehicle Details -->
+                        <div class="p-3 mb-4 bg-light rounded border" id="vehicleDetails" style="display:none;">
+                            <h5 class="mb-2 text-dark">Vehicle Information</h5>
+                            <p class="mb-1"><strong>Make:</strong> <span id="vehMake" class="text-dark"></span></p>
+                            <p class="mb-1"><strong>Model:</strong> <span id="vehModel" class="text-dark"></span></p>
+                            <p class="mb-1"><strong>Year:</strong> <span id="vehYear" class="text-dark"></span></p>
+                            <p class="mb-1"><strong>Plate No:</strong> <span id="vehPlate" class="text-dark"></span></p>
+                            <p class="mb-0"><strong>Chassis No:</strong> <span id="vehChassis" class="text-dark"></span></p>
+                        </div>
+
+                        <!-- Remaining Fields -->
+                        <div id="restFields" style="display:none;">
+                            <!-- Employee Dropdown -->
+                            <div class="mb-3">
+                                <label asp-for="EmployeeID" class="form-label fw-bold">Assign Employee</label>
+                                <select asp-for="EmployeeID" class="form-select searchable" required>
+                                    <option value="">-- Select Employee --</option>
+                                    @foreach (var emp in employees)
+                                    {
+                                        <option value="@emp.EmployeeId">@emp.Name</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <!-- Booking Dates -->
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="BookingDate" class="form-label fw-bold"></label>
+                                    <input asp-for="BookingDate" type="datetime-local" class="form-control" required />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="DeliveryDate" class="form-label fw-bold"></label>
+                                    <input asp-for="DeliveryDate" type="datetime-local" class="form-control" required />
+                                </div>
+                            </div>
+
+                            <!-- Services Section -->
+                            <div class="mb-4">
+                                <h5 class="fw-bold">Services</h5>
+                                <table class="table table-bordered" id="servicesTable">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Service</th>
+                                            <th>Description</th>
+                                            <th>Price</th>
+                                            <th>Quantity</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <select class="form-select serviceDropdown">
+                                                    <option value="">-- Select Service or Type New --</option>
+                                                    @foreach (var s in services)
+                                                    {
+                                                        <option value="@s.ID" data-desc="@s.Description" data-price="@s.Price">@s.Name</option>
+                                                    }
+                                                </select>
+                                                
+                                                <input type="hidden" name="Services[0].ServiceName" class="serviceNameHidden" />
+                                            </td>
+                                            <td><input name="Services[0].Description" class="form-control serviceDesc" /></td>
+                                            <td><input name="Services[0].Price" class="form-control servicePrice" /></td>
+                                            <td><input name="Services[0].Quantity" class="form-control" value="1" /></td>
+                                            <td><button type="button" class="btn btn-danger removeRow">X</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <button type="button" class="btn btn-secondary" id="addServiceRow">+ Add Service</button>
+                            </div>
+
+                            <!-- Submit -->
+                            <div class="d-grid mt-4">
+                                <button type="submit" class="btn btn-dark btn-lg">
+                                    <i class="fas fa-plus-circle me-2"></i> Add Booking
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('.searchable').select2({ width: '100%', placeholder: "Select...", allowClear: true });
+
+        // Preload all vehicles
+        var allVehicles = [];
+        @foreach (var vehicle in vehicles)
+        {
+                <text>
+                allVehicles.push({
+                    id: "@vehicle.ID",
+                    customerId: "@vehicle.CustomerId",
+                    make: "@vehicle.Make",
+                    model: "@vehicle.Model",
+                    year: "@vehicle.Year",
+                    plate: "@vehicle.PlateNo",
+                    chassis: "@vehicle.ChassisNo",
+                    text: "@vehicle.Make (@vehicle.Model) - @vehicle.PlateNo"
+                });
+                </text>
+        }
+
+        // Customer selection
+        $('#CustomerID').on('change', function () {
+            var selectedCustomerId = $(this).val();
+            if (selectedCustomerId) {
+                var selectedCustomer = $(this).find(':selected');
+                $('#custID').text(selectedCustomerId);
+                $('#custName').text(selectedCustomer.data('name'));
+                $('#custEmail').text(selectedCustomer.data('email'));
+                $('#custPhone').text(selectedCustomer.data('phone'));
+                $('#customerDetails').slideDown();
+
+                // Filter vehicles
+                var filtered = allVehicles.filter(v => v.customerId == selectedCustomerId);
+
+                // Rebuild Vehicle dropdown
+                $('#VehicleID').empty().append('<option value="">-- Select Vehicle --</option>');
+                filtered.forEach(function (v) {
+                    $('#VehicleID').append($('<option>', {
+                        value: v.id,
+                        text: v.text,
+                        'data-make': v.make,
+                        'data-model': v.model,
+                        'data-year': v.year,
+                        'data-plate': v.plate,
+                        'data-chassis': v.chassis,
+                        'data-customer': v.customerId
+                    }));
+                });
+                $('#VehicleID').val('').trigger('change');
+                $('#VehicleID').select2({ width: '100%', placeholder: "Select...", allowClear: true });
+                $('#vehicleDiv').slideDown();
+                $('#vehicleDetails, #restFields').slideUp();
+            } else {
+                $('#customerDetails, #vehicleDiv, #vehicleDetails, #restFields').slideUp();
+                $('#VehicleID').empty().append('<option value="">-- Select Vehicle --</option>').trigger('change');
+            }
+        });
+
+        // Vehicle selection
+        $('#VehicleID').on('change', function () {
+            var selected = $(this).find(':selected');
+            if ($(this).val()) {
+                $('#vehMake').text(selected.data('make'));
+                $('#vehModel').text(selected.data('model'));
+                $('#vehYear').text(selected.data('year'));
+                $('#vehPlate').text(selected.data('plate'));
+                $('#vehChassis').text(selected.data('chassis'));
+                $('#vehicleDetails').slideDown();
+                $('#restFields').slideDown();
+
+                // Set VehicleCustomerID hidden input
+                $('input[name="VehicleCustomerID"]').remove();
+                $('<input>').attr({
+                    type: 'hidden',
+                    name: 'VehicleCustomerID',
+                    value: selected.data('customer')
+                }).appendTo('form');
+            } else {
+                $('#vehicleDetails, #restFields').slideUp();
+                $('input[name="VehicleCustomerID"]').remove();
+            }
+        });
+
+        $('#CustomerID').trigger('change');
+
+        // Service rows
+        let serviceIndex = @Model.Services.Count;
+        function initializeSelect2(row) {
+            row.find('.serviceDropdown').select2({
+                width: '100%',
+                tags: true,
+                placeholder: "Search or type new...",
+                allowClear: true
+                }).on('change', function () {
+        let selected = $(this).find(':selected');
+        let row = $(this).closest('tr');
+
+        let serviceId = selected.val();
+        let serviceName = selected.text();
+
+        // Load description + price if it exists in DB
+        row.find('.serviceDesc').val(selected.data('desc') || '');
+        row.find('.servicePrice').val(selected.data('price') || '');
+
+        // Determine if typed manually
+        let isExistingService = !isNaN(serviceId) && Number(serviceId) > 0;
+
+        row.find('.serviceIdHidden').val(serviceId = -1);
+        row.find('.serviceNameHidden').val(serviceName);
+    });
+
+        }
+        initializeSelect2($('#servicesTable tbody tr'));
+
+        $('#addServiceRow').click(function () {
+            let row = $(`
+                <tr>
+                    <td>
+                        <select class="form-select serviceDropdown">
+                            <option value="">-- Select Service or Type New --</option>
+                            @foreach (var s in services)
+                            {
+                                    <text><option value="@s.ID" data-desc="@s.Description" data-price="@s.Price">@s.Name</option></text>
+                            }
+                        </select>
+                        
+                        <input type="hidden" name="Services[${serviceIndex}].ServiceName" class="serviceNameHidden" />
+                    </td>
+                    <td><input name="Services[${serviceIndex}].Description" class="form-control serviceDesc" /></td>
+                    <td><input name="Services[${serviceIndex}].Price" class="form-control servicePrice" /></td>
+                    <td><input name="Services[${serviceIndex}].Quantity" class="form-control" value="1" /></td>
+                    <td><button type="button" class="btn btn-danger removeRow">X</button></td>
+                </tr>
+            `);
+            $('#servicesTable tbody').append(row);
+            initializeSelect2(row);
+            serviceIndex++;
+        });
+
+        $(document).on('click', '.removeRow', function () {
+            $(this).closest('tr').remove();
+        });
+    });
+</script>
