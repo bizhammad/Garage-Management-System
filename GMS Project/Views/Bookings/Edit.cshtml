@@ -1,0 +1,194 @@
+﻿@model GMS_Project.ViewModels.EditBookingVM
+@{
+    ViewData["Title"] = "Edit Booking";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+
+    var customers = ViewBag.Customers as List<GMS_Project.Models.Customer>;
+    var vehicles = ViewBag.Vehicles as List<GMS_Project.Models.Vehicle>;
+    var employees = ViewBag.Employees as List<GMS_Project.Models.Employee>;
+    var services = ViewBag.Services as List<GMS_Project.Models.Service>;
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-10 col-xl-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="text-center font-weight-light my-2">@ViewData["Title"] - #@Model.ID</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <!-- Customer Dropdown -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Select Customer</label>
+                            <select id="CustomerID" name="CustomerID" class="form-select searchable" required>
+                                <option value="">-- Select Customer --</option>
+                                @foreach (var c in customers)
+                                {
+                                    if (c.ID == Model.CustomerID)
+                                    {
+                                        <option value="@c.ID" selected>@c.Name (@c.Phone)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@c.ID">@c.Name (@c.Phone)</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Customer Details -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded border">
+                                    <h5 class="fw-bold">Customer Details</h5>
+                                    <p><strong>Name:</strong> @Model.CustomerName</p>
+                                    <p><strong>Phone:</strong> @Model.CustomerPhone</p>
+                                    <p><strong>Address:</strong> @Model.CustomerAddress</p>
+                                </div>
+                            </div>
+
+                            <!-- Vehicle Details -->
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded border">
+                                    <h5 class="fw-bold">Vehicle Details</h5>
+                                    <p><strong>Make:</strong> @Model.VehicleMake</p>
+                                    <p><strong>Model:</strong> @Model.VehicleModel</p>
+                                    <p><strong>Plate No:</strong> @Model.VehiclePlateNo</p>
+                                    <p><strong>Year:</strong> @Model.VehicleYear</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status & Dates -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Status</label>
+                                <select name="Status" class="form-select" required>
+                                    @foreach (var s in new[] { "Pending", "In Process", "Completed", "Delivered", "Cancelled" })
+                                    {
+                                        if (s == Model.Status)
+                                        {
+                                            <option selected>@s</option>
+                                        }
+                                        else
+                                        {
+                                            <option>@s</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Booking Date</label>
+                                <input name="BookingDate" type="datetime-local" class="form-control" value="@Model.BookingDate.ToString("yyyy-MM-ddTHH:mm")" readonly />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">Delivery Date</label>
+                                <input name="DeliveryDate" type="datetime-local" class="form-control" value="@Model.DeliveryDate.ToString("yyyy-MM-ddTHH:mm")" />
+                            </div>
+                        </div>
+
+                        <!-- Employee -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Assign Employee</label>
+                            <select name="EmployeeID" class="form-select searchable" required>
+                                <option value="">-- Select Employee --</option>
+                                @foreach (var e in employees)
+                                {
+                                    if (e.EmployeeId == Model.EmployeeID)
+                                    {
+                                        <option value="@e.EmployeeId" selected>@e.Name</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@e.EmployeeId">@e.Name</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Remarks</label>
+                            <textarea name="Remarks" class="form-control">@Model.Remarks</textarea>
+                        </div>
+
+                        <!-- Services (if invoice not generated) -->
+                        @if (!Model.InvoiceExists)
+                        {
+                            <div class="mb-4">
+                                <h5 class="fw-bold">Services</h5>
+                                <table class="table table-bordered" id="servicesTable">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Service</th>
+                                            <th>Description</th>
+                                            <th>Price</th>
+                                            <th>Quantity</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (int i = 0; i < Model.Services.Count; i++)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <select class="form-select serviceDropdown">
+                                                        <option value="">-- Select Service or Type New --</option>
+                                                        @foreach (var s in services)
+                                                        {
+                                                            if (s.Name == Model.Services[i].ServiceName)
+                                                            {
+                                                                <option selected value="@s.ID" data-desc="@s.Description" data-price="@s.Price">@s.Name</option>
+                                                            }
+                                                            else
+                                                            {
+                                                                <option value="@s.ID" data-desc="@s.Description" data-price="@s.Price">@s.Name</option>
+                                                            }
+                                                        }
+                                                    </select>
+                                                    <input type="hidden" name="Services[@i].ServiceName" class="serviceNameHidden" value="@Model.Services[i].ServiceName" />
+                                                </td>
+                                                <td><input name="Services[@i].Description" class="form-control serviceDesc" value="@Model.Services[i].Description" /></td>
+                                                <td><input name="Services[@i].Price" class="form-control servicePrice" value="@Model.Services[i].Price" /></td>
+                                                <td><input name="Services[@i].Quantity" class="form-control" value="@Model.Services[i].Quantity" /></td>
+                                                <td><button type="button" class="btn btn-danger removeRow">X</button></td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                                <button type="button" class="btn btn-secondary" id="addServiceRow">+ Add Service</button>
+                            </div>
+                        }
+
+                        <!-- Submit -->
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-dark btn-lg">
+                                <i class="fas fa-save me-2"></i> Save Changes
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        $('.searchable').select2({ width: '100%', placeholder: "Select...", allowClear: true });
+
+        // Service rows
+        let serviceIndex = @Model.Services.Count;
+        function initializeSelect2(row) {
+            row.find('.serviceDropdown').select2({
+                width: '100%',
+                tags: true,
+                placeholder: "Search o

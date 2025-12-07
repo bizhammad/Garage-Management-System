@@ -1,0 +1,79 @@
+﻿@model List<GMS_Project.ViewModels.CustomerListVM>
+
+@{
+    ViewData["Title"] = "Customers";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-start align-items-start">
+        <h4 class="my-1">Customers</h4>
+        <a href="customers/add" class="btn btn-dark btn ms-2">Add Customers</a>
+    </div>
+
+    <div class="card-body">
+        <!-- Search Input -->
+        <input type="text" id="customerSearch" class="form-control mb-3" placeholder="Search by ID, Name, Phone, Email, Address">
+        <div class="table-responsive">
+        <table class="table table-bordered table-striped" id="customersTable">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th>Total Vehicles</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (Model != null && Model.Count > 0)
+                {
+                    int i = 1;
+                    foreach (var c in Model)
+                    {
+                        <tr>
+                            <td>@i</td>
+                            <td>@c.Name</td>
+                            <td>@c.Phone</td>
+                            <td>@c.Email</td>
+                            <td>@c.Address</td>
+                            <td>@c.TotalVehicles</td>
+                            <td>
+                                <a class="btn btn-sm btn-dark" href="/customers/edit/@c.Id">Edit</a>
+                                <a class="btn btn-sm btn-secondary" href="/customers/details/@c.Id">View</a>
+                                <a class="btn btn-sm btn-danger" href="/customers/delete/@c.Id">Delete</a>
+                            </td>
+                        </tr>
+                        i++;
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center">No customers found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Client-side Search Script -->
+<script>
+    const searchInput = document.getElementById("customerSearch");
+    const table = document.getElementById("customersTable").getElementsByTagName("tbody")[0];
+
+    searchInput.addEventListener("keyup", function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = table.getElementsByTagName("tr");
+
+        for (let i = 0; i < rows.length; i++) {
+            const rowText = rows[i].textContent.toLowerCase();
+            rows[i].style.display = rowText.includes(searchTerm) ? "" : "none";
+        }
+    });
+</script>
