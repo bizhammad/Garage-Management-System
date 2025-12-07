@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GMS_Project.Migrations
 {
     [DbContext(typeof(GMSDbContext))]
-    [Migration("20251206163045_FixBookingService")]
-    partial class FixBookingService
+    [Migration("20251207071228_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,32 +27,43 @@ namespace GMS_Project.Migrations
 
             modelBuilder.Entity("GMS_Project.Models.Attendance", b =>
                 {
-                    b.Property<int>("ID")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("SessionID")
                         .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
-
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
 
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("EmployeeId1")
-                        .HasColumnType("int");
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.HasKey("ID");
+                    b.HasKey("SessionID", "EmployeeId");
 
                     b.HasIndex("EmployeeId");
 
-                    b.HasIndex("EmployeeId1");
-
                     b.ToTable("Attendance");
+                });
+
+            modelBuilder.Entity("GMS_Project.Models.AttendanceSession", b =>
+                {
+                    b.Property<int>("SessionID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SessionID"));
+
+                    b.Property<int?>("Absents")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("SessionID");
+
+                    b.ToTable("AttendanceSession");
                 });
 
             modelBuilder.Entity("GMS_Project.Models.Booking", b =>
@@ -80,9 +91,6 @@ namespace GMS_Project.Migrations
                         .IsRequired()
                         .HasColumnType("int");
 
-                    b.Property<int?>("EmployeeId1")
-                        .HasColumnType("int");
-
                     b.Property<string>("Remarks")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -100,8 +108,6 @@ namespace GMS_Project.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("EmployeeId");
-
-                    b.HasIndex("EmployeeId1");
 
                     b.HasIndex("VehicleId");
 
@@ -241,8 +247,6 @@ namespace GMS_Project.Migrations
 
                     b.HasKey("ID");
 
-                    b.HasIndex("CreatedByEmployeeID");
-
                     b.HasIndex("EmployeeId");
 
                     b.ToTable("Expenses");
@@ -343,9 +347,6 @@ namespace GMS_Project.Migrations
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("EmployeeId1")
-                        .HasColumnType("int");
-
                     b.Property<DateTime?>("GeneratedAt")
                         .HasColumnType("datetime2");
 
@@ -369,8 +370,6 @@ namespace GMS_Project.Migrations
                     b.HasKey("ID");
 
                     b.HasIndex("EmployeeId");
-
-                    b.HasIndex("EmployeeId1");
 
                     b.ToTable("Salaries");
                 });
@@ -447,14 +446,18 @@ namespace GMS_Project.Migrations
             modelBuilder.Entity("GMS_Project.Models.Attendance", b =>
                 {
                     b.HasOne("GMS_Project.Models.Employee", "Employee")
-                        .WithMany()
+                        .WithMany("AttendanceRecords")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("GMS_Project.Models.Employee", null)
-                        .WithMany("AttendanceRecords")
-                        .HasForeignKey("EmployeeId1");
+                    b.HasOne("GMS_Project.Models.AttendanceSession", "AttendanceSession")
+                        .WithMany("Attendances")
+                        .HasForeignKey("SessionID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AttendanceSession");
 
                     b.Navigation("Employee");
                 });
@@ -468,14 +471,10 @@ namespace GMS_Project.Migrations
                         .IsRequired();
 
                     b.HasOne("GMS_Project.Models.Employee", "Employee")
-                        .WithMany()
+                        .WithMany("Bookings")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("GMS_Project.Models.Employee", null)
-                        .WithMany("Bookings")
-                        .HasForeignKey("EmployeeId1");
 
                     b.HasOne("GMS_Project.Models.Vehicle", "Vehicle")
                         .WithMany("Bookings")
@@ -503,16 +502,9 @@ namespace GMS_Project.Migrations
 
             modelBuilder.Entity("GMS_Project.Models.Expense", b =>
                 {
-                    b.HasOne("GMS_Project.Models.Employee", "CreatedByEmployee")
-                        .WithMany()
-                        .HasForeignKey("CreatedByEmployeeID")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("GMS_Project.Models.Employee", null)
                         .WithMany("Expenses")
                         .HasForeignKey("EmployeeId");
-
-                    b.Navigation("CreatedByEmployee");
                 });
 
             modelBuilder.Entity("GMS_Project.Models.InventoryPurchase", b =>
@@ -538,14 +530,10 @@ namespace GMS_Project.Migrations
             modelBuilder.Entity("GMS_Project.Models.Salary", b =>
                 {
                     b.HasOne("GMS_Project.Models.Employee", "Employee")
-                        .WithMany()
+                        .WithMany("SalaryRecords")
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("GMS_Project.Models.Employee", null)
-                        .WithMany("SalaryRecords")
-                        .HasForeignKey("EmployeeId1");
 
                     b.Navigation("Employee");
                 });
@@ -559,6 +547,11 @@ namespace GMS_Project.Migrations
                         .IsRequired();
 
                     b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("GMS_Project.Models.AttendanceSession", b =>
+                {
+                    b.Navigation("Attendances");
                 });
 
             modelBuilder.Entity("GMS_Project.Models.Booking", b =>

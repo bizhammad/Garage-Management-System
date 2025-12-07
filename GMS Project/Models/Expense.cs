@@ -21,6 +21,8 @@ namespace GMS_Project.Models
         [Required]
         public DateOnly Date { get; set; }
 
+        [ForeignKey("CreatedBy")] 
+        public int? CreatedByEmployeeID { get; set; }
 
         public DateTime? CreatedAt { get; set; }
 

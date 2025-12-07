@@ -9,6 +9,22 @@
 }
 
 <div class="container-fluid py-4">
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
     <div class="row">
         <div class="col-lg-10 col-xl-8 mx-auto">
             <div class="card shadow-lg border-0 rounded-lg">
@@ -16,7 +32,7 @@
                     <h3 class="text-center font-weight-light my-2">@ViewData["Title"]</h3>
                 </div>
                 <div class="card-body">
-                    <form asp-action="AddBooking" method="post">
+                    <form asp-action="AddBooking" method="post" id="bookingForm">
                         @Html.AntiForgeryToken()
 
                         <!-- Customer Dropdown -->
@@ -100,31 +116,76 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr>
-                                            <td>
-                                                <select class="form-select serviceDropdown">
-                                                    <option value="">-- Select Service or Type New --</option>
-                                                    @foreach (var s in services)
-                                                    {
-                                                        <option value="@s.ID" data-desc="@s.Description" data-price="@s.Price">@s.Name</option>
-                                                    }
-                                                </select>
-                                                
-                                                <input type="hidden" name="Services[0].ServiceName" class="serviceNameHidden" />
-                                            </td>
-                                            <td><input name="Services[0].Description" class="form-control serviceDesc" /></td>
-                                            <td><input name="Services[0].Price" class="form-control servicePrice" /></td>
-                                            <td><input name="Services[0].Quantity" class="form-control" value="1" /></td>
-                                            <td><button type="button" class="btn btn-danger removeRow">X</button></td>
-                                        </tr>
+                                        @{
+                                            var initialIndex = 0;
+                                            if (Model != null && Model.Services != null)
+                                            {
+                                                foreach (var service in Model.Services)
+                                                {
+                                                    <tr>
+                                                        <td>
+                                                            <select class="form-select serviceDropdown" name="Services[@initialIndex].ServiceName">
+                                                                <option value="">-- Select Service or Type New --</option>
+                                                                @foreach (var s in services)
+                                                                {
+                                                                    if (service.ServiceName == s.Name)
+                                                                    {
+                                                                        <option value="@s.Name" data-desc="@s.Description" data-price="@s.Price" selected>
+                                                                            @s.Name - @s.Price.ToString()
+                                                                        </option>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <option value="@s.Name" data-desc="@s.Description" data-price="@s.Price">
+                                                                            @s.Name - @s.Price.ToString()
+                                                                        </option>
+                                                                    }
+                                                                }
+                                                            </select>
+                                                        </td>
+                                                        <td><input name="Services[@initialIndex].Description" value="@service.Description" class="form-control serviceDesc" /></td>
+                                                        <td><input name="Services[@initialIndex].Price" value="@service.Price" class="form-control servicePrice" /></td>
+                                                        <td><input name="Services[@initialIndex].Quantity" value="@service.Quantity" class="form-control" /></td>
+                                                        <td><button type="button" class="btn btn-danger removeRow">X</button></td>
+                                                    </tr>
+                                                    initialIndex++;
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <select class="form-select serviceDropdown" name="Services[0].ServiceName">
+                                                            <option value="">-- Select Service or Type New --</option>
+                                                            @foreach (var s in services)
+                                                            {
+                                                                <option value="@s.Name" data-desc="@s.Description" data-price="@s.Price">
+                                                                    @s.Name - @s.Price.ToString()
+                                                                </option>
+                                                            }
+                                                        </select>
+                                                    </td>
+                                                    <td><input name="Services[0].Description" class="form-control serviceDesc" /></td>
+                                                    <td><input name="Services[0].Price" class="form-control servicePrice" /></td>
+                                                    <td><input name="Services[0].Quantity" value="1" class="form-control" /></td>
+                                                    <td><button type="button" class="btn btn-danger removeRow">X</button></td>
+                                                </tr>
+                                                initialIndex = 1;
+                                            }
+                                        }
                                     </tbody>
                                 </table>
                                 <button type="button" class="btn btn-secondary" id="addServiceRow">+ Add Service</button>
                             </div>
 
+                            <!-- Total Amount Display -->
+                            <div class="alert alert-secondary">
+                                <h5>Total Amount: <span id="totalAmount"> 0.00</span></h5>
+                            </div>
+
                             <!-- Submit -->
                             <div class="d-grid mt-4">
-                                <button type="submit" class="btn btn-dark btn-lg">
+                                <button type="submit" class="btn btn-dark btn-lg" id="submitBtn">
                                     <i class="fas fa-plus-circle me-2"></i> Add Booking
                                 </button>
                             </div>
@@ -142,10 +203,10 @@
 
 <script>
     $(document).ready(function () {
-        $('.searchable').select2({ width: '100%', placeholder: "Select...", allowClear: true });
+        let serviceIndex = @(Model?.Services?.Count ?? 1);
+        let allVehicles = [];
 
         // Preload all vehicles
-        var allVehicles = [];
         @foreach (var vehicle in vehicles)
         {
                 <text>
@@ -162,6 +223,14 @@
                 </text>
         }
 
+        // Initialize Select2
+        $('.searchable').select2({ width: '100%', placeholder: "Select...", allowClear: true });
+
+        // Initialize service dropdowns with Select2
+        $('.serviceDropdown').each(function() {
+            initializeSelect2($(this));
+        });
+
         // Customer selection
         $('#CustomerID').on('change', function () {
             var selectedCustomerId = $(this).val();
@@ -173,23 +242,31 @@
                 $('#custPhone').text(selectedCustomer.data('phone'));
                 $('#customerDetails').slideDown();
 
-                // Filter vehicles
-                var filtered = allVehicles.filter(v => v.customerId == selectedCustomerId);
+                // Filter vehicles with null check
+                var filtered = allVehicles.filter(function(v) {
+                    return v.customerId && v.customerId == selectedCustomerId;
+                });
 
                 // Rebuild Vehicle dropdown
                 $('#VehicleID').empty().append('<option value="">-- Select Vehicle --</option>');
-                filtered.forEach(function (v) {
-                    $('#VehicleID').append($('<option>', {
-                        value: v.id,
-                        text: v.text,
-                        'data-make': v.make,
-                        'data-model': v.model,
-                        'data-year': v.year,
-                        'data-plate': v.plate,
-                        'data-chassis': v.chassis,
-                        'data-customer': v.customerId
-                    }));
-                });
+
+                if (filtered.length === 0) {
+                    $('#VehicleID').append('<option value="" disabled>No vehicles found for this customer</option>');
+                } else {
+                    filtered.forEach(function (v) {
+                        $('#VehicleID').append($('<option>', {
+                            value: v.id,
+                            text: v.text,
+                            'data-make': v.make,
+                            'data-model': v.model,
+                            'data-year': v.year,
+                            'data-plate': v.plate,
+                            'data-chassis': v.chassis,
+                            'data-customer': v.customerId
+                        }));
+                    });
+                }
+
                 $('#VehicleID').val('').trigger('change');
                 $('#VehicleID').select2({ width: '100%', placeholder: "Select...", allowClear: true });
                 $('#vehicleDiv').slideDown();
@@ -204,85 +281,272 @@
         $('#VehicleID').on('change', function () {
             var selected = $(this).find(':selected');
             if ($(this).val()) {
-                $('#vehMake').text(selected.data('make'));
-                $('#vehModel').text(selected.data('model'));
-                $('#vehYear').text(selected.data('year'));
-                $('#vehPlate').text(selected.data('plate'));
-                $('#vehChassis').text(selected.data('chassis'));
+                $('#vehMake').text(selected.data('make') || '');
+                $('#vehModel').text(selected.data('model') || '');
+                $('#vehYear').text(selected.data('year') || '');
+                $('#vehPlate').text(selected.data('plate') || '');
+                $('#vehChassis').text(selected.data('chassis') || '');
                 $('#vehicleDetails').slideDown();
                 $('#restFields').slideDown();
 
                 // Set VehicleCustomerID hidden input
                 $('input[name="VehicleCustomerID"]').remove();
-                $('<input>').attr({
-                    type: 'hidden',
-                    name: 'VehicleCustomerID',
-                    value: selected.data('customer')
-                }).appendTo('form');
+                if (selected.data('customer')) {
+                    $('<input>').attr({
+                        type: 'hidden',
+                        name: 'VehicleCustomerID',
+                        value: selected.data('customer')
+                    }).appendTo('form');
+                }
             } else {
                 $('#vehicleDetails, #restFields').slideUp();
                 $('input[name="VehicleCustomerID"]').remove();
             }
         });
 
-        $('#CustomerID').trigger('change');
-
-        // Service rows
-        let serviceIndex = @Model.Services.Count;
-        function initializeSelect2(row) {
-            row.find('.serviceDropdown').select2({
+        // Function to initialize Select2 for service dropdown
+        function initializeSelect2(dropdown) {
+            dropdown.select2({
                 width: '100%',
                 tags: true,
                 placeholder: "Search or type new...",
-                allowClear: true
-                }).on('change', function () {
-        let selected = $(this).find(':selected');
-        let row = $(this).closest('tr');
+                allowClear: true,
+                createTag: function (params) {
+                    var term = $.trim(params.term);
+                    if (term === '') {
+                        return null;
+                    }
+                    return {
+                        id: term,
+                        text: term,
+                        newTag: true // add additional parameters
+                    };
+                }
+            }).on('change', function () {
+                let selected = $(this).find(':selected');
+                let row = $(this).closest('tr');
 
-        let serviceId = selected.val();
-        let serviceName = selected.text();
+                // For existing services from database
+                if (selected.data('desc') || selected.data('price')) {
+                    row.find('.serviceDesc').val(selected.data('desc') || '');
+                    row.find('.servicePrice').val(selected.data('price') || '');
+                } else if (selected.val()) {
+                    // For custom typed services, keep existing values or clear
+                    if (!row.find('.servicePrice').val()) {
+                        row.find('.servicePrice').val('');
+                    }
+                }
 
-        // Load description + price if it exists in DB
-        row.find('.serviceDesc').val(selected.data('desc') || '');
-        row.find('.servicePrice').val(selected.data('price') || '');
-
-        // Determine if typed manually
-        let isExistingService = !isNaN(serviceId) && Number(serviceId) > 0;
-
-        row.find('.serviceIdHidden').val(serviceId = -1);
-        row.find('.serviceNameHidden').val(serviceName);
-    });
-
+                // Calculate total after change
+                calculateTotal();
+            });
         }
-        initializeSelect2($('#servicesTable tbody tr'));
 
+        // Add service row
         $('#addServiceRow').click(function () {
-            let row = $(`
+            let newRow = `
                 <tr>
                     <td>
-                        <select class="form-select serviceDropdown">
+                        <select class="form-select serviceDropdown" name="Services[${serviceIndex}].ServiceName">
                             <option value="">-- Select Service or Type New --</option>
                             @foreach (var s in services)
                             {
-                                    <text><option value="@s.ID" data-desc="@s.Description" data-price="@s.Price">@s.Name</option></text>
+                                    <option value="@s.Name" data-desc="@s.Description" data-price="@s.Price">
+                                        @s.Name - @s.Price.ToString()
+                                    </option>
                             }
                         </select>
-                        
-                        <input type="hidden" name="Services[${serviceIndex}].ServiceName" class="serviceNameHidden" />
                     </td>
                     <td><input name="Services[${serviceIndex}].Description" class="form-control serviceDesc" /></td>
                     <td><input name="Services[${serviceIndex}].Price" class="form-control servicePrice" /></td>
                     <td><input name="Services[${serviceIndex}].Quantity" class="form-control" value="1" /></td>
                     <td><button type="button" class="btn btn-danger removeRow">X</button></td>
                 </tr>
-            `);
-            $('#servicesTable tbody').append(row);
-            initializeSelect2(row);
+            `;
+
+            $('#servicesTable tbody').append(newRow);
+
+            // Initialize Select2 for the new dropdown
+            let newDropdown = $('#servicesTable tbody tr:last').find('.serviceDropdown');
+            initializeSelect2(newDropdown);
+
+            // Add event listeners for the new row
+            $('#servicesTable tbody tr:last').find('.servicePrice, input[name*="Quantity"]').on('input', function() {
+                calculateTotal();
+            });
+
             serviceIndex++;
         });
 
+        // Remove service row
         $(document).on('click', '.removeRow', function () {
             $(this).closest('tr').remove();
+            renumberServiceRows();
+            calculateTotal();
+        });
+
+        // Renumber service rows after deletion
+        function renumberServiceRows() {
+            let newIndex = 0;
+            $('#servicesTable tbody tr').each(function() {
+                let row = $(this);
+
+                // Update select name
+                let select = row.find('.serviceDropdown');
+                select.attr('name', `Services[${newIndex}].ServiceName`);
+
+                // Update input names
+                row.find('input.serviceDesc').attr('name', `Services[${newIndex}].Description`);
+                row.find('input.servicePrice').attr('name', `Services[${newIndex}].Price`);
+                row.find('input[name*="Quantity"]').attr('name', `Services[${newIndex}].Quantity`);
+
+                newIndex++;
+            });
+            serviceIndex = newIndex;
+        }
+
+        // Calculate total amount
+        function calculateTotal() {
+            let total = 0;
+            $('.servicePrice').each(function () {
+                let price = parseFloat($(this).val()) || 0;
+                let row = $(this).closest('tr');
+                let quantityInput = row.find('input[name*="Quantity"]');
+                let quantity = parseFloat(quantityInput.val()) || 0;
+                total += price * quantity;
+            });
+            $('#totalAmount').text(' ' + total.toFixed(2));
+            return total;
+        }
+
+        // Calculate total on price/quantity change
+        $(document).on('input', '.servicePrice, input[name*="Quantity"]', function () {
+            calculateTotal();
+        });
+
+        // Form validation
+        $('#bookingForm').on('submit', function (e) {
+            // Prevent multiple submissions
+            $('#submitBtn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Processing...');
+
+            // Show loading indicator
+            $('body').append(`
+                <div id="loadingOverlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;">
+                    <div class="spinner-border text-light" style="width:3rem;height:3rem;" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            `);
+
+            // Renumber rows before submission to fix skipping issue
+            renumberServiceRows();
+
+            // Validate dates
+            var bookingDate = new Date($('#BookingDate').val());
+            var deliveryDate = new Date($('#DeliveryDate').val());
+
+            if (deliveryDate < bookingDate) {
+                e.preventDefault();
+                hideLoading();
+                alert('Delivery date cannot be earlier than booking date.');
+                $('#submitBtn').prop('disabled', false).html('<i class="fas fa-plus-circle me-2"></i> Add Booking');
+                return false;
+            }
+
+            // Validate services
+            var hasValidService = false;
+            var serviceRows = $('#servicesTable tbody tr');
+
+            serviceRows.each(function () {
+                var serviceName = $(this).find('.serviceDropdown').val();
+                var servicePrice = $(this).find('.servicePrice').val();
+                var serviceQuantity = $(this).find('input[name*="Quantity"]').val();
+
+                if (serviceName && serviceName.trim() !== '' &&
+                    servicePrice && !isNaN(parseFloat(servicePrice)) &&
+                    serviceQuantity && parseFloat(serviceQuantity) > 0) {
+                    hasValidService = true;
+                }
+            });
+
+            if (!hasValidService) {
+                e.preventDefault();
+                hideLoading();
+                alert('Please add at least one valid service with a price and quantity greater than 0.');
+                $('#submitBtn').prop('disabled', false).html('<i class="fas fa-plus-circle me-2"></i> Add Booking');
+                return false;
+            }
+
+            // Validate all required fields
+            var requiredFields = ['CustomerID', 'VehicleID', 'EmployeeID', 'BookingDate', 'DeliveryDate'];
+            var isValid = true;
+
+            requiredFields.forEach(function(fieldId) {
+                var field = $('#' + fieldId);
+                if (!field.val()) {
+                    isValid = false;
+                    field.addClass('is-invalid');
+                } else {
+                    field.removeClass('is-invalid');
+                }
+            });
+
+            if (!isValid) {
+                e.preventDefault();
+                hideLoading();
+                alert('Please fill all required fields.');
+                $('#submitBtn').prop('disabled', false).html('<i class="fas fa-plus-circle me-2"></i> Add Booking');
+                return false;
+            }
+
+            // All validations passed, allow form submission
+            return true;
+        });
+
+        // Function to hide loading indicator
+        function hideLoading() {
+            $('#loadingOverlay').remove();
+            $('#submitBtn').prop('disabled', false).html('<i class="fas fa-plus-circle me-2"></i> Add Booking');
+        }
+
+        // Initial calculation
+        calculateTotal();
+
+        // Trigger initial customer change if already selected
+        if ($('#CustomerID').val()) {
+            $('#CustomerID').trigger('change');
+        }
+
+        // Remove invalid class when user starts typing
+        $('input, select').on('input change', function() {
+            $(this).removeClass('is-invalid');
         });
     });
 </script>
+
+<style>
+    .select2-container--default .select2-selection--single {
+        height: 38px;
+        padding: 5px;
+    }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 28px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px;
+        }
+
+    .is-invalid {
+        border-color: #dc3545 !important;
+    }
+
+    .removeRow {
+        min-width: 40px;
+    }
+
+    .serviceDesc, .servicePrice {
+        min-width: 120px;
+    }
+</style>

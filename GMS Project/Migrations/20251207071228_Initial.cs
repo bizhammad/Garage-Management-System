@@ -6,11 +6,25 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GMS_Project.Migrations
 {
     /// <inheritdoc />
-    public partial class FixBookingService : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.CreateTable(
+                name: "AttendanceSession",
+                columns: table => new
+                {
+                    SessionID = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: true),
+                    Absents = table.Column<int>(type: "int", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_AttendanceSession", x => x.SessionID);
+                });
+
             migrationBuilder.CreateTable(
                 name: "Customers",
                 columns: table => new
@@ -92,27 +106,26 @@ namespace GMS_Project.Migrations
                 name: "Attendance",
                 columns: table => new
                 {
-                    ID = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
+                    SessionID = table.Column<int>(type: "int", nullable: false),
                     EmployeeId = table.Column<int>(type: "int", nullable: false),
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    EmployeeId1 = table.Column<int>(type: "int", nullable: true)
+                    Status = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Attendance", x => x.ID);
+                    table.PrimaryKey("PK_Attendance", x => new { x.SessionID, x.EmployeeId });
+                    table.ForeignKey(
+                        name: "FK_Attendance_AttendanceSession_SessionID",
+                        column: x => x.SessionID,
+                        principalTable: "AttendanceSession",
+                        principalColumn: "SessionID",
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Attendance_Employees_EmployeeId",
                         column: x => x.EmployeeId,
                         principalTable: "Employees",
                         principalColumn: "EmployeeId",
                         onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Attendance_Employees_EmployeeId1",
-                        column: x => x.EmployeeId1,
-                        principalTable: "Employees",
-                        principalColumn: "EmployeeId");
                 });
 
             migrationBuilder.CreateTable(
@@ -133,12 +146,6 @@ namespace GMS_Project.Migrations
                 {
                     table.PrimaryKey("PK_Expenses", x => x.ID);
                     table.ForeignKey(
-                        name: "FK_Expenses_Employees_CreatedByEmployeeID",
-                        column: x => x.CreatedByEmployeeID,
-                        principalTable: "Employees",
-                        principalColumn: "EmployeeId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
                         name: "FK_Expenses_Employees_EmployeeId",
                         column: x => x.EmployeeId,
                         principalTable: "Employees",
@@ -158,8 +165,7 @@ namespace GMS_Project.Migrations
                     TotalHalfDay = table.Column<int>(type: "int", nullable: false),
                     TotalAbsent = table.Column<int>(type: "int", nullable: false),
                     CalculatedSalary = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    GeneratedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EmployeeId1 = table.Column<int>(type: "int", nullable: true)
+                    GeneratedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -170,11 +176,6 @@ namespace GMS_Project.Migrations
                         principalTable: "Employees",
                         principalColumn: "EmployeeId",
                         onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Salaries_Employees_EmployeeId1",
-                        column: x => x.EmployeeId1,
-                        principalTable: "Employees",
-                        principalColumn: "EmployeeId");
                 });
 
             migrationBuilder.CreateTable(
@@ -190,8 +191,7 @@ namespace GMS_Project.Migrations
                     DeliveryDate = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Status = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Remarks = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
-                    EmployeeId1 = table.Column<int>(type: "int", nullable: true)
+                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -208,11 +208,6 @@ namespace GMS_Project.Migrations
                         principalTable: "Employees",
                         principalColumn: "EmployeeId",
                         onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_Bookings_Employees_EmployeeId1",
-                        column: x => x.EmployeeId1,
-                        principalTable: "Employees",
-                        principalColumn: "EmployeeId");
                     table.ForeignKey(
                         name: "FK_Bookings_Vehicles_VehicleId",
                         column: x => x.VehicleId,
@@ -302,11 +297,6 @@ namespace GMS_Project.Migrations
                 column: "EmployeeId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Attendance_EmployeeId1",
-                table: "Attendance",
-                column: "EmployeeId1");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Bookings_CustomerId",
                 table: "Bookings",
                 column: "CustomerId");
@@ -317,11 +307,6 @@ namespace GMS_Project.Migrations
                 column: "EmployeeId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Bookings_EmployeeId1",
-                table: "Bookings",
-                column: "EmployeeId1");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Bookings_VehicleId",
                 table: "Bookings",
                 column: "VehicleId");
@@ -330,11 +315,6 @@ namespace GMS_Project.Migrations
                 name: "IX_BookingServices_BookingID",
                 table: "BookingServices",
                 column: "BookingID");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Expenses_CreatedByEmployeeID",
-                table: "Expenses",
-                column: "CreatedByEmployeeID");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Expenses_EmployeeId",
@@ -355,11 +335,6 @@ namespace GMS_Project.Migrations
                 name: "IX_Salaries_EmployeeId",
                 table: "Salaries",
                 column: "EmployeeId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Salaries_EmployeeId1",
-                table: "Salaries",
-                column: "EmployeeId1");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Vehicles_CustomerId",
@@ -390,6 +365,9 @@ namespace GMS_Project.Migrations
 
             migrationBuilder.DropTable(
                 name: "Services");
+
+            migrationBuilder.DropTable(
+                name: "AttendanceSession");
 
             migrationBuilder.DropTable(
                 name: "Bookings");
