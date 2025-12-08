@@ -8,6 +8,7 @@ using Newtonsoft.Json;
 using System;
 using System.Diagnostics;
 using System.Text.Json;
+using System.Linq;
 
 namespace GMS_Project.Controllers
 {
@@ -797,21 +798,852 @@ public class ServicesController : Controller
 }
 
 
-[Route("employees")]
-    public class EmployeesController : Controller
+[Route("invoice")]
+public class InvoiceController : Controller
+{
+    private readonly GMSDbContext _context;
+
+    public InvoiceController(GMSDbContext context)
     {
-        [HttpGet("")]
-        public IActionResult List()
+        _context = context;
+    }
+    // GET: invoice/ (or invoice/index) - List all invoices
+    [HttpGet("")]
+    [HttpGet("index")]
+    public async Task<IActionResult> Index(string search = "", string status = "", string paymentMethod = "",
+                                          DateTime? fromDate = null, DateTime? toDate = null,
+                                          string sortBy = "newest")
+    {
+        // Start with base query
+        var query = _context.Invoices
+            .Include(i => i.Booking)
+                .ThenInclude(b => b.Customer)
+            .Include(i => i.Booking)
+                .ThenInclude(b => b.Vehicle)
+            .AsQueryable();
+
+        // Apply search filter
+        if (!string.IsNullOrEmpty(search))
         {
-            return View("List");
+            query = query.Where(i =>
+                i.ID.ToString().Contains(search) ||
+                i.BookingID.ToString().Contains(search) ||
+                i.Booking.Customer.Name.Contains(search) ||
+                i.Booking.Customer.Phone.Contains(search) ||
+                i.Booking.Vehicle.PlateNo.Contains(search) ||
+                i.PaymentMethod.Contains(search));
         }
 
-        [HttpGet("add")]
-        public IActionResult Add()
+        // Apply status filter
+        if (!string.IsNullOrEmpty(status) && status != "all")
         {
-            return View("Add");
+            query = query.Where(i => i.PaymentStatus == status);
+        }
+
+        // Apply payment method filter
+        if (!string.IsNullOrEmpty(paymentMethod) && paymentMethod != "all")
+        {
+            query = query.Where(i => i.PaymentMethod == paymentMethod);
+        }
+
+        // Apply date range filter
+        if (fromDate.HasValue)
+        {
+            query = query.Where(i => i.InvoiceDate >= fromDate.Value);
+        }
+
+        if (toDate.HasValue)
+        {
+            query = query.Where(i => i.InvoiceDate <= toDate.Value.AddDays(1)); // Include the end date
+        }
+
+        // Apply sorting
+        switch (sortBy)
+        {
+            case "oldest":
+                query = query.OrderBy(i => i.InvoiceDate);
+                break;
+            case "amount_asc":
+                query = query.OrderBy(i => i.GrandTotal);
+                break;
+            case "amount_desc":
+                query = query.OrderByDescending(i => i.GrandTotal);
+                break;
+            case "newest":
+            default:
+                query = query.OrderByDescending(i => i.InvoiceDate);
+                break;
+        }
+
+        // Execute query
+        var invoices = await query.ToListAsync();
+
+        // Create view model list
+        var viewModelList = invoices.Select(i => new InvoiceListVM
+        {
+            ID = i.ID,
+            BookingID = i.BookingID,
+            InvoiceDate = i.InvoiceDate,
+            GrandTotal = i.GrandTotal,
+            PaymentMethod = i.PaymentMethod,
+            PaymentStatus = i.PaymentStatus,
+            CreatedAt = i.CreatedAt ?? DateTime.Now,
+            CustomerName = i.Booking?.Customer?.Name,
+            CustomerPhone = i.Booking?.Customer?.Phone,
+            VehicleMake = i.Booking?.Vehicle?.Make,
+            VehicleModel = i.Booking?.Vehicle?.Model,
+            VehiclePlateNo = i.Booking?.Vehicle?.PlateNo
+        }).ToList();
+
+        // Pass filter options to view
+        ViewBag.Search = search;
+        ViewBag.Status = status;
+        ViewBag.PaymentMethod = paymentMethod;
+        ViewBag.FromDate = fromDate?.ToString("yyyy-MM-dd");
+        ViewBag.ToDate = toDate?.ToString("yyyy-MM-dd");
+        ViewBag.SortBy = sortBy;
+
+        // Get filter options for dropdowns
+        ViewBag.StatusOptions = await _context.Invoices
+            .Select(i => i.PaymentStatus)
+            .Distinct()
+            .ToListAsync();
+
+        ViewBag.PaymentMethodOptions = await _context.Invoices
+            .Select(i => i.PaymentMethod)
+            .Distinct()
+            .ToListAsync();
+
+        return View(viewModelList);
+    }
+
+    // POST: invoice/markaspaid/{id} - Mark invoice as paid
+    [HttpPost("markaspaid/{id}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkAsPaid(int id)
+    {
+        var invoice = await _context.Invoices.FindAsync(id);
+
+        if (invoice == null)
+        {
+            return NotFound();
+        }
+
+        invoice.PaymentStatus = "Paid";
+
+        // Also update booking status to Paid
+        var booking = await _context.Bookings.FindAsync(invoice.BookingID);
+        if (booking != null)
+        {
+            booking.Status = "Paid";
+            _context.Update(booking);
+        }
+
+        _context.Update(invoice);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"Invoice #{invoice.ID} marked as Paid successfully!";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST: invoice/delete/{id} - Delete invoice
+    [HttpPost("delete/{id}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var invoice = await _context.Invoices.FindAsync(id);
+
+        if (invoice == null)
+        {
+            return NotFound();
+        }
+
+        // Check if invoice is paid - optional restriction
+        if (invoice.PaymentStatus == "Paid")
+        {
+            TempData["ErrorMessage"] = "Cannot delete a paid invoice.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        _context.Invoices.Remove(invoice);
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = $"Invoice #{invoice.ID} deleted successfully!";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // GET: invoice/generate/{id}
+    [HttpGet("generate/{id}")]
+    public async Task<IActionResult> Generate(int id)
+    {
+        // Fetch booking with customer, vehicle, and related services
+        var booking = await _context.Bookings
+            .Include(b => b.Customer)
+            .Include(b => b.Vehicle)
+            .FirstOrDefaultAsync(b => b.ID == id);
+
+        if (booking == null)
+            return NotFound();
+
+        // Check if invoice already exists
+        if (await _context.Invoices.AnyAsync(i => i.BookingID == id))
+        {
+            TempData["ErrorMessage"] = "Invoice already exists for this booking.";
+            return RedirectToAction("Details", "Booking", new { id });
+        }
+
+        // Get services from BookingServices table
+        var services = await _context.BookingServices
+            .Where(s => s.BookingID == id)
+            .ToListAsync();
+
+        // Prepare view model
+        var viewModel = new GenerateInvoiceVM
+        {
+            BookingID = booking.ID,
+            CustomerName = booking.Customer?.Name,
+            CustomerPhone = booking.Customer?.Phone,
+            CustomerEmail = booking.Customer?.Email,
+            CustomerAddress = booking.Customer?.Address,
+            VehicleMake = booking.Vehicle?.Make,
+            VehicleModel = booking.Vehicle?.Model,
+            VehicleYear = booking.Vehicle?.Year,
+            VehiclePlateNo = booking.Vehicle?.PlateNo,
+            Status = booking.Status,
+            BookingDate = booking.BookingDate,
+            DeliveryDate = (DateTime)booking.DeliveryDate,
+            Services = services.Select(s => new BookingServiceVM
+            {
+                ServiceName = s.ServiceName,
+                Description = s.Description,
+                Price = s.ServicePrice ?? 0,
+                Quantity = s.Quantity ?? 1
+            }).ToList(),
+            InvoiceDate = DateTime.Now
+        };
+
+        // Calculate totals
+        viewModel.ServiceTotal = viewModel.Services.Sum(s => s.Price * s.Quantity);
+        viewModel.Discount = 0;
+        viewModel.VatAmount = 0;
+        viewModel.GrandTotal = viewModel.ServiceTotal - viewModel.Discount + viewModel.VatAmount;
+
+        return View(viewModel);
+    }
+
+    // POST: invoice/generate
+    [HttpPost("generate/{id}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Generate(GenerateInvoiceVM viewModel)
+    {
+        
+        if (!ModelState.IsValid)
+        {
+            // Re-populate the view model if validation fails
+            // Use a different variable name to avoid conflict
+            var bookingData = await _context.Bookings
+                .Include(b => b.Customer)
+                .Include(b => b.Vehicle)
+                .FirstOrDefaultAsync(b => b.ID == viewModel.BookingID);
+
+            if (bookingData != null)
+            {
+                var services = await _context.BookingServices
+                    .Where(s => s.BookingID == viewModel.BookingID)
+                    .ToListAsync();
+
+                viewModel.CustomerName = bookingData.Customer?.Name;
+                viewModel.CustomerPhone = bookingData.Customer?.Phone;
+                viewModel.CustomerEmail = bookingData.Customer?.Email;
+                viewModel.CustomerAddress = bookingData.Customer?.Address;
+                viewModel.VehicleMake = bookingData.Vehicle?.Make;
+                viewModel.VehicleModel = bookingData.Vehicle?.Model;
+                viewModel.VehicleYear = bookingData.Vehicle?.Year;
+                viewModel.VehiclePlateNo = bookingData.Vehicle?.PlateNo;
+                viewModel.Status = bookingData.Status;
+                viewModel.BookingDate = bookingData.BookingDate;
+                viewModel.DeliveryDate = (DateTime)bookingData.DeliveryDate;
+                viewModel.Services = services.Select(s => new BookingServiceVM
+                {
+                    ServiceName = s.ServiceName,
+                    Description = s.Description,
+                    Price = s.ServicePrice ?? 0,
+                    Quantity = s.Quantity ?? 1
+                }).ToList();
+            }
+
+
+        }
+        else { return View(viewModel); }
+
+        // Check if invoice already exists
+        if (await _context.Invoices.AnyAsync(i => i.BookingID == viewModel.BookingID))
+        {
+            TempData["ErrorMessage"] = "Invoice already exists for this booking.";
+            return RedirectToAction("Details", "Booking", new { id = viewModel.BookingID });
+        }
+
+        // Create invoice
+        var invoice = new Invoice
+        {
+            BookingID = viewModel.BookingID,
+            InvoiceDate = viewModel.InvoiceDate,
+            ServiceTotal = viewModel.ServiceTotal,
+            Discount = viewModel.Discount,
+            VatAmount = viewModel.VatAmount,
+            GrandTotal = viewModel.GrandTotal,
+            PaymentMethod = viewModel.PaymentMethod,
+            PaymentStatus = viewModel.PaymentStatus,
+            CreatedAt = DateTime.Now
+        };
+
+        _context.Invoices.Add(invoice);
+
+        // Update booking status if paid
+        // Use a different variable name here too
+        var bookingToUpdate = await _context.Bookings.FindAsync(viewModel.BookingID);
+        if (bookingToUpdate != null && viewModel.PaymentStatus == "Paid")
+        {
+            bookingToUpdate.Status = "Paid";
+            _context.Update(bookingToUpdate);
+        }
+
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Invoice generated successfully!";
+        return RedirectToAction("Details", new { id = invoice.ID });
+    }
+
+    // GET: invoice/details/{id}
+    [HttpGet("details/{id}")]
+    public async Task<IActionResult> Details(int id)
+    {
+        var invoice = await _context.Invoices
+            .Include(i => i.Booking)
+                .ThenInclude(b => b.Customer)
+            .Include(i => i.Booking)
+                .ThenInclude(b => b.Vehicle)
+            .FirstOrDefaultAsync(i => i.ID == id);
+
+        if (invoice == null)
+            return NotFound();
+
+        // Load services for display
+        var services = await _context.BookingServices
+            .Where(s => s.BookingID == invoice.BookingID)
+            .ToListAsync();
+
+        ViewBag.Services = services;
+
+        return View(invoice);
+    }
+
+    // GET: invoice/print/{id}
+    [HttpGet("print/{id}")]
+    public async Task<IActionResult> Print(int id)
+    {
+        var invoice = await _context.Invoices
+            .Include(i => i.Booking)
+                .ThenInclude(b => b.Customer)
+            .Include(i => i.Booking)
+                .ThenInclude(b => b.Vehicle)
+            .FirstOrDefaultAsync(i => i.ID == id);
+
+        if (invoice == null)
+            return NotFound();
+
+        // Load services for printing
+        var services = await _context.BookingServices
+            .Where(s => s.BookingID == invoice.BookingID)
+            .ToListAsync();
+
+        ViewBag.Services = services;
+
+        return View(invoice);
+    }
+
+
+}
+[Route("employees")]
+public class EmployeesController : Controller
+{
+    private readonly GMSDbContext _context;
+
+    public EmployeesController(GMSDbContext context)
+    {
+        _context = context;
+    }
+
+    [HttpGet("")]
+    public IActionResult List()
+    {
+        var employees = _context.Employees
+            .Select(e => new EmployeeListVM
+            {
+                EmployeeId = e.EmployeeId,
+                Name = e.Name,
+                Role = e.Role,
+                SalaryType = (string)e.SalaryType,
+                Status = e.Status,
+                CreatedAt = e.CreatedAt
+            })
+            .ToList();
+
+        return View("List", employees);
+    }
+
+    [HttpGet("add")]
+    public IActionResult Add()
+    {
+        return View("Add");
+    }
+    
+    // POST: /employees/add
+    [HttpPost("add")]
+    [ValidateAntiForgeryToken]
+    public IActionResult Add(Employee model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        model.CreatedAt = DateTime.Now; // set current timestamp
+        _context.Employees.Add(model);
+        _context.SaveChanges();
+
+        return RedirectToAction("List"); // Redirect to customers list
+    }
+
+
+}
+[Route("attendance")]
+public class AttendanceViewController : Controller
+{
+    private readonly GMSDbContext _context;
+
+    public AttendanceViewController(GMSDbContext context)
+    {
+        _context = context;
+    }
+
+    #region View Attendance Actions
+
+    // GET: attendance/
+    [HttpGet("")]
+    [HttpGet("view")]
+    public IActionResult Index()
+    {
+        var viewModel = new ViewAttendanceViewModel
+        {
+            SelectedDate = DateTime.Today.AddDays(-1) // Default to yesterday
+        };
+        return View(viewModel);
+    }
+
+    // POST: attendance/
+    [HttpPost("")]
+    [HttpPost("view")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Index(ViewAttendanceViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        if (model.SelectedDate.Date > DateTime.Today)
+        {
+            ModelState.AddModelError("SelectedDate", "Please select a previous date.");
+            return View(model);
+        }
+
+        try
+        {
+            // Find session by date - FIXED: removed HasValue since Date is DateTime not DateTime?
+            var session = await _context.AttendanceSessions
+                .FirstOrDefaultAsync(s => s.Date.Date == model.SelectedDate.Date);
+
+            if (session == null)
+            {
+                // No session found
+                var activeEmployees = await _context.Employees
+                    .Where(e => e.Status == "Active")
+                    .Select(e => new AttendanceRecord
+                    {
+                        EmployeeId = e.EmployeeId,
+                        EmployeeName = e.Name,
+                        Role = e.Role,
+                        Status = "No Session"
+                    })
+                    .ToListAsync();
+
+                model.AttendanceRecords = activeEmployees;
+                TempData["Message"] = $"No attendance session found for {model.SelectedDate:yyyy-MM-dd}";
+                return View(model);
+            }
+
+            // Get attendance for this session
+            var attendanceRecords = await _context.Attendance
+                .Where(a => a.SessionID == session.SessionID)
+                .Include(a => a.Employee)
+                .Select(a => new AttendanceRecord
+                {
+                    EmployeeId = a.EmployeeId,
+                    EmployeeName = a.Employee != null ? a.Employee.Name : "Unknown",
+                    Role = a.Employee != null ? a.Employee.Role : "Unknown",
+                    Status = a.Status ?? "No Record"
+                })
+                .ToListAsync();
+
+            model.AttendanceRecords = attendanceRecords;
+            model.SessionId = session.SessionID;
+            model.SessionDate = session.Date;
+
+            return View(model);
+        }
+        catch (Exception ex)
+        {
+            ModelState.AddModelError("", $"Error loading attendance: {ex.Message}");
+            return View(model);
         }
     }
+
+    #endregion
+
+    #region Add Attendance Actions
+
+    // GET: attendance/add
+    [HttpGet("add")]
+    public IActionResult AddAttendance()
+    {
+        var viewModel = new AddAttendanceViewModel
+        {
+            AttendanceDate = DateTime.Today
+        };
+
+        CheckIfDateHasSession(viewModel);
+        return View(viewModel);
+    }
+
+    // POST: attendance/add (Date Selection)
+    [HttpPost("add")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddAttendance(AddAttendanceViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            CheckIfDateHasSession(model);
+            return View(model);
+        }
+
+        // Check if date is in the future
+        if (model.AttendanceDate.Date > DateTime.Today)
+        {
+            ModelState.AddModelError("AttendanceDate", "Cannot add attendance for future dates.");
+            CheckIfDateHasSession(model);
+            return View(model);
+        }
+
+        // Check if session already exists for this date - FIXED: removed HasValue
+        bool sessionExists = await _context.AttendanceSessions
+            .AnyAsync(s => s.Date.Date == model.AttendanceDate.Date);
+
+        if (sessionExists)
+        {
+            ModelState.AddModelError("", $"Attendance session already exists for {model.AttendanceDate:yyyy-MM-dd}");
+            model.DateHasSession = true;
+            return View(model);
+        }
+
+        // Load employees if not loaded
+        if (model.Employees == null || !model.Employees.Any())
+        {
+            await LoadEmployeesForDate(model);
+        }
+
+        return View(model);
+    }
+
+    // POST: attendance/add/save
+    [HttpPost("add/save")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveAttendance(AddAttendanceViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            CheckIfDateHasSession(model);
+            return View("AddAttendance", model);
+        }
+
+        try
+        {
+            // Double-check if session exists - FIXED: removed HasValue
+            bool sessionExists = await _context.AttendanceSessions
+                .AnyAsync(s => s.Date.Date == model.AttendanceDate.Date);
+
+            if (sessionExists)
+            {
+                TempData["Error"] = $"Attendance session already exists for {model.AttendanceDate:yyyy-MM-dd}";
+                return RedirectToAction("AddAttendance");
+            }
+
+            // Create new attendance session
+            var attendanceSession = new AttendanceSession
+            {
+                Date = model.AttendanceDate,
+                Absents = model.Employees?.Count(e => e.Status == "Absent") ?? 0
+            };
+
+            _context.AttendanceSessions.Add(attendanceSession);
+            await _context.SaveChangesAsync();
+
+            // Create attendance records
+            if (model.Employees != null && model.Employees.Any())
+            {
+                foreach (var employee in model.Employees)
+                {
+                    var attendance = new Attendance
+                    {
+                        SessionID = attendanceSession.SessionID,
+                        EmployeeId = employee.EmployeeId,
+                        
+                        Status = employee.Status ?? "Absent"
+                    };
+
+                    _context.Attendance.Add(attendance);
+                }
+
+                await _context.SaveChangesAsync();
+            }
+
+            TempData["Success"] = $"Attendance for {model.AttendanceDate:yyyy-MM-dd} saved successfully! " +
+                                 $"Session ID: {attendanceSession.SessionID}";
+
+            return RedirectToAction("Index");
+        }
+        catch (Exception ex)
+        {
+            TempData["Error"] = $"Error saving attendance: {ex.Message}";
+            CheckIfDateHasSession(model);
+            return View("AddAttendance", model);
+        }
+    }
+
+    // POST: attendance/add/applybulk
+    [HttpPost("add/applybulk")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyBulkStatus(AddAttendanceViewModel model)
+    {
+        if (!string.IsNullOrEmpty(model.BulkStatus) && model.Employees != null)
+        {
+            foreach (var employee in model.Employees)
+            {
+                employee.Status = model.BulkStatus;
+            }
+        }
+
+        await LoadEmployeesForDate(model);
+        return View("AddAttendance", model);
+    }
+
+    #endregion
+
+    #region Helper Methods
+
+    private async Task LoadEmployeesForDate(AddAttendanceViewModel model)
+    {
+        try
+        {
+            // Get all active employees
+            var employees = await _context.Employees
+                .Where(e => e.Status == "Active")
+                .OrderBy(e => e.Name)
+                .Select(e => new EmployeeAttendance
+                {
+                    EmployeeId = e.EmployeeId,
+                    EmployeeName = e.Name,
+                    Role = e.Role,
+                    Status = model.BulkStatus ?? "Present"
+                })
+                .ToListAsync();
+
+            model.Employees = employees;
+        }
+        catch (Exception ex)
+        {
+            ModelState.AddModelError("", $"Error loading employees: {ex.Message}");
+            model.Employees = new List<EmployeeAttendance>();
+        }
+
+        CheckIfDateHasSession(model);
+    }
+
+    private void CheckIfDateHasSession(AddAttendanceViewModel model)
+    {
+        try
+        {
+            // FIXED: removed HasValue since Date is DateTime
+            var sessionExists = _context.AttendanceSessions
+                .Any(s => s.Date.Date == model.AttendanceDate.Date);
+
+            model.DateHasSession = sessionExists;
+        }
+        catch
+        {
+            model.DateHasSession = false;
+        }
+    }
+
+    #endregion
+    // Add these methods to your existing AttendanceViewController.cs
+
+    #region Edit Attendance Actions
+
+    // GET: attendance/edit/{date}
+    [HttpGet("edit/{date:datetime}")]
+    public async Task<IActionResult> Edit(DateTime date)
+    {
+        try
+        {
+            // Find session by date
+            var session = await _context.AttendanceSessions
+                .FirstOrDefaultAsync(s => s.Date.Date == date.Date);
+
+
+            if (session == null)
+            {
+                TempData["Error"] = $"No attendance session found for {date:yyyy-MM-dd}";
+                return RedirectToAction("Index");
+            }
+
+            // Get all attendance records for this session
+            var attendanceRecords = await _context.Attendance
+                .Where(a => a.SessionID == session.SessionID)
+                .Include(a => a.Employee)
+                .Select(a => new EmployeeAttendance
+                {
+                    EmployeeId = a.EmployeeId,
+                    EmployeeName = a.Employee != null ? a.Employee.Name : "Unknown",
+                    Role = a.Employee != null ? a.Employee.Role : "Unknown",
+                    Status = a.Status ?? "Absent"
+                })
+                .ToListAsync();
+
+            var viewModel = new EditAttendanceViewModel
+            {
+                AttendanceDate = session.Date,
+                SessionId = session.SessionID,
+                Employees = attendanceRecords
+            };
+
+            return View(viewModel);
+        }
+        catch (Exception ex)
+        {
+            TempData["Error"] = $"Error loading attendance for editing: {ex.Message}";
+            return RedirectToAction("Index");
+        }
+    }
+
+    // POST: attendance/edit/save
+    [HttpPost("edit/save")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveEdit(EditAttendanceViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View("Edit", model);
+        }
+
+        try
+        {
+            // Verify session exists
+            var session = await _context.AttendanceSessions
+                .FindAsync(model.SessionId);
+
+            if (session == null)
+            {
+                TempData["Error"] = "Attendance session not found.";
+                return RedirectToAction("Index");
+            }
+
+            // Get existing attendance records
+            var existingAttendances = await _context.Attendance
+                .Where(a => a.SessionID == model.SessionId)
+                .ToListAsync();
+
+            // Update or create attendance records
+            if (model.Employees != null && model.Employees.Any())
+            {
+                foreach (var employee in model.Employees)
+                {
+                    var existingAttendance = existingAttendances
+                        .FirstOrDefault(a => a.EmployeeId == employee.EmployeeId);
+
+                    if (existingAttendance != null)
+                    {
+                        // Update existing record
+                        existingAttendance.Status = employee.Status ?? "Absent";
+                    }
+                    else
+                    {
+                        // Create new record (in case new employees were added)
+                        var newAttendance = new Attendance
+                        {
+                            SessionID = model.SessionId,
+                            EmployeeId = employee.EmployeeId,
+                            Status = employee.Status ?? "Absent"
+                        };
+                        _context.Attendance.Add(newAttendance);
+                    }
+                }
+
+                // Remove attendance for employees who are no longer in the list
+                var employeeIdsInModel = model.Employees.Select(e => e.EmployeeId).ToList();
+                var recordsToRemove = existingAttendances
+                    .Where(a => !employeeIdsInModel.Contains(a.EmployeeId))
+                    .ToList();
+
+                _context.Attendance.RemoveRange(recordsToRemove);
+
+                // Update absents count in session
+                session.Absents = model.Employees.Count(e => e.Status == "Absent");
+                session.Date = model.AttendanceDate;
+            }
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = $"Attendance for {model.AttendanceDate:yyyy-MM-dd} updated successfully!";
+            return RedirectToAction("Index");
+        }
+        catch (Exception ex)
+        {
+            TempData["Error"] = $"Error updating attendance: {ex.Message}";
+            return View("Edit", model);
+        }
+    }
+
+    // POST: attendance/edit/applybulk
+    [HttpPost("edit/applybulk")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ApplyBulkStatusEdit(EditAttendanceViewModel model)
+    {
+        if (!string.IsNullOrEmpty(model.BulkStatus) && model.Employees != null)
+        {
+            foreach (var employee in model.Employees)
+            {
+                employee.Status = model.BulkStatus;
+            }
+        }
+
+        return View("Edit", model);
+    }
+
+    #endregion
+}
+
+
 
 
 

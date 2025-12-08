@@ -1,5 +1,102 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@model List<GMS_Project.ViewModels.EmployeeListVM>
+
 @{
+    ViewData["Title"] = "Employees";
+    Layout = "~/Views/Home/dashLayout.cshtml";
 }
+
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0">Employees</h4>
+        <a href="/employees/add" class="btn btn-dark">
+            <i class="bi bi-person-plus"></i> Add Employee
+        </a>
+    </div>
+
+    <div class="card-body">
+
+        <!-- Search Bar -->
+        <input type="text" id="employeeSearch" class="form-control mb-3"
+               placeholder="Search by ID, Name, Role, Salary Type, Status">
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="employeesTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>Employee ID</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Salary Type</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model != null && Model.Count > 0)
+                    {
+                        int i = 1;
+                        foreach (var emp in Model)
+                        {
+                            <tr>
+                                <td>@i</td>
+                                <td>@emp.EmployeeId</td>
+                                <td>@emp.Name</td>
+                                <td>@emp.Role</td>
+                                <td>@emp.SalaryType</td>
+                                <td>
+                                    <span class="badge @(emp.Status == "Active" ? "bg-success" : "bg-secondary")">
+                                        @emp.Status
+                                    </span>
+                                </td>
+                                <td>@emp.CreatedAt.ToString()</td>
+
+                                <td>
+                                    <a href="/employees/edit/@emp.EmployeeId" class="btn btn-sm btn-dark">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+
+                                    <a href="/employees/details/@emp.EmployeeId" class="btn btn-sm btn-secondary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+
+                                    <a href="/employees/delete/@emp.EmployeeId"
+                                       class="btn btn-sm btn-danger"
+                                       onclick="return confirm('Are you sure you want to delete this employee?');">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center">No employees found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<!-- Client-side Search Script -->
+<script>
+    const searchInput = document.getElementById("employeeSearch");
+    const tableBody = document.getElementById("employeesTable").getElementsByTagName("tbody")[0];
+
+    searchInput.addEventListener("keyup", function () {
+        const searchValue = this.value.toLowerCase();
+        const rows = tableBody.getElementsByTagName("tr");
+
+        for (let i = 0; i < rows.length; i++) {
+            const rowText = rows[i].textContent.toLowerCase();
+            rows[i].style.display = rowText.includes(searchValue) ? "" : "none";
+        }
+    });
+</script>

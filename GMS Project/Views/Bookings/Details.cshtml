@@ -117,13 +117,13 @@
 
                         @if (ViewBag.InvoiceExists)
                         {
-                            <a asp-controller="Invoices" asp-action="ViewInvoice" asp-route-id="@ViewBag.InvoiceId" class="btn btn-success">
+                            <a href="@Url.Action("Print", "Invoice", new { id = ViewBag.InvoiceId })" class="btn btn-success">
                                 <i class="fas fa-file-invoice me-2"></i> View Invoice
                             </a>
                         }
                         else
                         {
-                            <a asp-controller="Invoices" asp-action="GenerateInvoice" asp-route-bookingId="@Model.ID" class="btn btn-primary">
+                            <a href="@Url.Action("Generate", "Invoice", new { id = Model.ID })" class="btn btn-primary">
                                 <i class="fas fa-file-invoice-dollar me-2"></i> Generate Invoice
                             </a>
                         }

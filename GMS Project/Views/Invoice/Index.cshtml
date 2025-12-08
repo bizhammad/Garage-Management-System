@@ -1,0 +1,253 @@
+﻿@model List<GMS_Project.ViewModels.InvoiceListVM>
+@{
+    ViewData["Title"] = "Invoices";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Alerts -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i> @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i> @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card shadow border-0 rounded-3">
+        <div class="card-header bg-black text-white d-flex justify-content-between align-items-center">
+            <h4 class="my-1"><i class="fas fa-file-invoice me-2"></i>Invoices</h4>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Filters -->
+            <form method="get" class="mb-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" name="search" class="form-control" placeholder="Search..." value="@ViewBag.Search">
+                    </div>
+
+                    <div class="col-md-2">
+                        <select name="status" class="form-select">
+                            <option value="all">All Status</option>
+                            @foreach (var status in ViewBag.StatusOptions ?? new List<string>())
+                            {
+                                <option value="@status" selected="@(ViewBag.Status == status)">@status</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <select name="paymentMethod" class="form-select">
+                            <option value="all">All Methods</option>
+                            @foreach (var method in ViewBag.PaymentMethodOptions ?? new List<string>())
+                            {
+                                <option value="@method" selected="@(ViewBag.PaymentMethod == method)">@method</option>
+                            }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <input type="date" name="fromDate" class="form-control" value="@ViewBag.FromDate">
+                    </div>
+
+                    <div class="col-md-2">
+                        <input type="date" name="toDate" class="form-control" value="@ViewBag.ToDate">
+                    </div>
+
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-dark w-100">Submit</button>
+                    </div>
+                </div>
+
+                <div class="row mt-2">
+                    <div class="col-md-3">
+                        <select name="sortBy" class="form-select" onchange="this.form.submit()">
+                            <option value="newest" selected="@(ViewBag.SortBy == "newest")">Newest First</option>
+                            <option value="oldest" selected="@(ViewBag.SortBy == "oldest")">Oldest First</option>
+                            <option value="amount_desc" selected="@(ViewBag.SortBy == "amount_desc")">Amount: High → Low</option>
+                            <option value="amount_asc" selected="@(ViewBag.SortBy == "amount_asc")">Amount: Low → High</option>
+                        </select>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Invoice #</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Booking</th>
+                            <th class="text-end">Amount</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model != null && Model.Count > 0)
+                        {
+                            foreach (var invoice in Model)
+                            {
+                                <tr>
+                                    <td><strong>@invoice.ID</strong></td>
+                                    <td>@invoice.FormattedInvoiceDate</td>
+
+                                    <td>
+                                        <div>@invoice.CustomerName</div>
+                                        <small class="text-muted">@invoice.CustomerPhone</small>
+                                    </td>
+
+                                    <td>
+                                        <div>@invoice.VehicleMake @invoice.VehicleModel</div>
+                                        <small class="text-muted">@invoice.VehiclePlateNo</small>
+                                    </td>
+
+                                    <td>#@invoice.BookingID</td>
+
+                                    <!-- Removed $ sign here -->
+                                    <td class="text-end fw-bold">@invoice.GrandTotal</td>
+
+                                    <td>@invoice.PaymentMethod</td>
+
+                                    <td>
+                                        <span class="badge bg-@(invoice.PaymentStatus == "Paid" ? "success" : "warning")">
+                                            @invoice.PaymentStatus
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="btn-group">
+
+                                            <a href="@Url.Action("Details", new { id = invoice.ID })"
+                                               class="btn btn-info btn-sm">View</a>
+
+                                            <a href="@Url.Action("Print", new { id = invoice.ID })"
+                                               class="btn btn-dark btn-sm" target="_blank">Print</a>
+
+                                            @if (invoice.PaymentStatus == "Not Paid")
+                                            {
+                                                <form asp-action="MarkAsPaid" asp-route-id="@invoice.ID" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <button class="btn btn-success btn-sm">Mark Paid</button>
+                                                </form>
+
+                                                <form asp-action="Delete" asp-route-id="@invoice.ID" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <button class="btn btn-danger btn-sm">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    <i class="fas fa-file-invoice fa-2x"></i>
+                                    <div>No invoices found</div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Summary -->
+            @if (Model != null && Model.Count > 0)
+            {
+                <div class="row mt-4">
+                    <div class="col-md-3">
+                        <div class="card bg-black text-white">
+                            <div class="card-body">
+                                <small>Total Invoices</small>
+                                <h3>@Model.Count</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <small>Paid</small>
+                                <h3>@Model.Count(i => i.PaymentStatus == "Paid")</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body">
+                                <small>Not Paid</small>
+                                <h3>@Model.Count(i => i.PaymentStatus == "Not Paid")</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="card bg-black text-white">
+                            <div class="card-body">
+                                <small>Total Amount</small>
+
+                                <!-- Removed currency formatting completely -->
+                                <h3>@Model.Sum(i => i.GrandTotal)</h3>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- JS -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+
+        $('input[name="fromDate"], input[name="toDate"]').on('change', function () {
+            if ($('input[name="fromDate"]').val() && $('input[name="toDate"]').val()) {
+                $('form').submit();
+            }
+        });
+
+        $('input[name="search"]').on('input', function () {
+            clearTimeout(window.searchTimer);
+            window.searchTimer = setTimeout(() => $('form').submit(), 500);
+        });
+    });
+</script>
+
+<style>
+    .table-hover tbody tr:hover {
+        background: #f5f5f5;
+    }
+
+    .btn-group .btn {
+        margin-right: 3px;
+    }
+
+        .btn-group .btn:last-child {
+            margin-right: 0;
+        }
+</style>

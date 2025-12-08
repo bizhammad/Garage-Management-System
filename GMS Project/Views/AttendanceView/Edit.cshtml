@@ -1,0 +1,397 @@
+﻿@model GMS_Project.ViewModels.EditAttendanceViewModel
+@{
+    ViewData["Title"] = "Edit Attendance";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-black text-white d-flex justify-content-between align-items-center">
+                    <h4><i class="fas fa-edit"></i> Edit Attendance</h4>
+                    <a asp-action="Index" class="btn btn-light btn-sm">
+                        <i class="fas fa-eye"></i> View Attendance
+                    </a>
+                </div>
+                <div class="card-body">
+                    <!-- Display Messages -->
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-calendar-day"></i>
+                            Editing Attendance for<strong> @Model.AttendanceDate.ToString("dddd, MMMM dd, yyyy")</strong>
+                        </h6>
+                        <p class="mb-0">
+                            <strong>Session ID:</strong> @Model.SessionId |
+                            <strong>Total Employees:</strong> @(Model.Employees?.Count ?? 0)
+                        </p>
+                    </div>
+
+                    <!-- Bulk Status Selection -->
+                    @if (Model.Employees != null && Model.Employees.Any())
+                    {
+                        <form asp-action="ApplyBulkStatusEdit" method="post" class="mb-4">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="AttendanceDate" />
+                            <input type="hidden" asp-for="SessionId" />
+
+                            <div class="card">
+                                <div class="card-header bg-dark text-white">
+                                    <h5 class="mb-0">Quick Actions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <div class="form-group">
+                                                <label class="form-label fw-bold">Apply Status to All Employees:</label>
+                                                <div class="d-flex gap-3 flex-wrap">
+                                                    <!-- Present -->
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="BulkStatus"
+                                                               id="bulkPresent" value="Present"
+                                                               @(Model.BulkStatus == "Present" ? "checked" : "")>
+                                                        <label class="form-check-label text-success fw-bold" for="bulkPresent">
+                                                            <i class="fas fa-check-circle"></i> All Present
+                                                        </label>
+                                                    </div>
+
+                                                    <!-- Absent -->
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="BulkStatus"
+                                                               id="bulkAbsent" value="Absent"
+                                                               @(Model.BulkStatus == "Absent" ? "checked" : "")>
+                                                        <label class="form-check-label text-danger fw-bold" for="bulkAbsent">
+                                                            <i class="fas fa-times-circle"></i> All Absent
+                                                        </label>
+                                                    </div>
+
+                                                    <!-- Late -->
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="BulkStatus"
+                                                               id="bulkLate" value="Late"
+                                                               @(Model.BulkStatus == "Late" ? "checked" : "")>
+                                                        <label class="form-check-label text-warning fw-bold" for="bulkLate">
+                                                            <i class="fas fa-clock"></i> All Late
+                                                        </label>
+                                                    </div>
+
+                                                    <!-- Half Day -->
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="BulkStatus"
+                                                               id="bulkHalfDay" value="Half Day"
+                                                               @(Model.BulkStatus == "Half Day" ? "checked" : "")>
+                                                        <label class="form-check-label text-info fw-bold" for="bulkHalfDay">
+                                                            <i class="fas fa-adjust"></i> All Half Day
+                                                        </label>
+                                                    </div>
+
+                                                    <!-- Leave -->
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="BulkStatus"
+                                                               id="bulkLeave" value="Leave"
+                                                               @(Model.BulkStatus == "Leave" ? "checked" : "")>
+                                                        <label class="form-check-label text-secondary fw-bold" for="bulkLeave">
+                                                            <i class="fas fa-umbrella-beach"></i> All Leave
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-outline-dark w-100">
+                                                <i class="fas fa-bolt"></i> Apply to All
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Attendance Form -->
+                        <form asp-action="SaveEdit" method="post" id="editForm">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="AttendanceDate" />
+                            <input type="hidden" asp-for="SessionId" />
+                            <input type="hidden" asp-for="BulkStatus" />
+
+                            <div class="card">
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">
+                                        <i class="fas fa-users"></i> 
+                                            Employee Attendance<br />
+                                        <span class="badge bg-black">@Model.Employees.Count Employees</span>
+                                    </h5>
+                                    <span class="text-muted">@Model.AttendanceDate.ToString("dddd, MMMM dd, yyyy")</span>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th width="5%">#</th>
+                                                    <th width="25%">Employee Name</th>
+                                                    <th width="20%">Role</th>
+                                                    <th width="50%">Attendance Status</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (int i = 0; i < Model.Employees.Count; i++)
+                                                {
+                                                    <tr>
+                                                        <td>
+                                                            @(i + 1)
+                                                            <input type="hidden" asp-for="@Model.Employees[i].EmployeeId" />
+                                                            <input type="hidden" asp-for="@Model.Employees[i].EmployeeName" />
+                                                            <input type="hidden" asp-for="@Model.Employees[i].Role" />
+                                                        </td>
+                                                        <td class="align-middle">
+                                                            <strong>@Model.Employees[i].EmployeeName</strong>
+                                                            <br>
+                                                            <small class="text-muted">ID: @Model.Employees[i].EmployeeId</small>
+                                                        </td>
+                                                        <td class="align-middle">
+                                                            <span class="badge bg-secondary">@Model.Employees[i].Role</span>
+                                                        </td>
+                                                        <td>
+                                                            <div class="btn-group btn-group-sm" role="group">
+                                                                <!-- Present Radio -->
+                                                                @if (Model.Employees[i].Status == "Present")
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Present"
+                                                                           id="present_@i" checked />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Present"
+                                                                           id="present_@i" />
+                                                                }
+                                                                <label class="btn btn-outline-success" for="present_@i">
+                                                                    <i class="fas fa-check"></i> Present
+                                                                </label>
+
+                                                                <!-- Absent Radio -->
+                                                                @if (Model.Employees[i].Status == "Absent")
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Absent"
+                                                                           id="absent_@i" checked />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Absent"
+                                                                           id="absent_@i" />
+                                                                }
+                                                                <label class="btn btn-outline-danger" for="absent_@i">
+                                                                    <i class="fas fa-times"></i> Absent
+                                                                </label>
+
+                                                                <!-- Late Radio -->
+                                                                @if (Model.Employees[i].Status == "Late")
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Late"
+                                                                           id="late_@i" checked />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Late"
+                                                                           id="late_@i" />
+                                                                }
+                                                                <label class="btn btn-outline-warning" for="late_@i">
+                                                                    <i class="fas fa-clock"></i> Late
+                                                                </label>
+
+                                                                <!-- Half Day Radio -->
+                                                                @if (Model.Employees[i].Status == "Half Day")
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Half Day"
+                                                                           id="halfday_@i" checked />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Half Day"
+                                                                           id="halfday_@i" />
+                                                                }
+                                                                <label class="btn btn-outline-info" for="halfday_@i">
+                                                                    <i class="fas fa-adjust"></i> Half Day
+                                                                </label>
+
+                                                                <!-- Leave Radio -->
+                                                                @if (Model.Employees[i].Status == "Leave")
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Leave"
+                                                                           id="leave_@i" checked />
+                                                                }
+                                                                else
+                                                                {
+                                                                    <input type="radio" class="btn-check"
+                                                                           name="Employees[@i].Status"
+                                                                           value="Leave"
+                                                                           id="leave_@i" />
+                                                                }
+                                                                <label class="btn btn-outline-secondary" for="leave_@i">
+                                                                    <i class="fas fa-umbrella-beach"></i> Leave
+                                                                </label>
+                                                            </div>
+                                                            <span asp-validation-for="@Model.Employees[i].Status" class="text-danger d-block"></span>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="card-footer">
+                                    <div class="d-flex justify-content-between">
+                                        <div>
+                                            <button type="submit" class="btn btn-warning btn-md px-3"
+                                                    onclick="return confirmEdit()">
+                                                <i class="fas fa-save"></i> Update Attendance
+                                            </button>
+                                            <a asp-action="Index" class="btn btn-dark ms-2">
+                                                <i class="fas fa-times"></i> Cancel
+                                            </a>
+                                            @* <button type="button" class="btn btn-danger ms-2" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                                <i class="fas fa-trash"></i> Delete Session
+                                            </button> *@
+                                        </div>
+                                        <div class="text-muted">
+                                            Session ID: @Model.SessionId |
+                                            Total: @Model.Employees.Count employees
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> No attendance records found for this session.
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteModalLabel">
+                    <i class="fas fa-exclamation-triangle"></i> Delete Attendance Session
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the attendance session for <strong>@Model.AttendanceDate.ToString("dddd, MMMM dd, yyyy")</strong>?</p>
+                <p class="text-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    This action cannot be undone. All attendance records for this session will be permanently deleted.
+                </p>
+                <p><strong>Session ID:</strong> @Model.SessionId</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form asp-action="DeleteSession" method="post" style="display: inline;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                    <button type="submit" class="btn btn-danger">Delete Session</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <script>
+        // Confirm before updating
+        function confirmEdit() {
+            var date = '@Model.AttendanceDate.ToString("MMMM dd, yyyy")';
+            var day = '@Model.AttendanceDate.ToString("dddd")';
+
+            return confirm(`Are you sure you want to update attendance for ${day}, ${date}?\n\nThis will overwrite existing records.`);
+        }
+
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    </script>
+
+    <style>
+        .btn-check:checked + .btn-outline-success {
+            background-color: #198754;
+            color: white;
+        }
+
+        .btn-check:checked + .btn-outline-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-check:checked + .btn-outline-warning {
+            background-color: #ffc107;
+            color: black;
+        }
+
+        .btn-check:checked + .btn-outline-info {
+            background-color: #0dcaf0;
+            color: white;
+        }
+
+        .btn-check:checked + .btn-outline-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .btn-group-sm .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .bg-warning {
+            background-color: #ffc107 !important;
+        }
+    </style>

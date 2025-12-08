@@ -20,10 +20,12 @@ namespace GMS_Project.Data
         public DbSet<InventoryPurchase> InventoryPurchases { get; set; }
         public DbSet<Employee> Employees { get; set; }
         public DbSet<Attendance> Attendance { get; set; }
+
         public DbSet<Salary> Salaries { get; set; }
 
         // Junction Table
         public DbSet<BookingService> BookingServices { get; set; }
+        public DbSet<AttendanceSession> AttendanceSessions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

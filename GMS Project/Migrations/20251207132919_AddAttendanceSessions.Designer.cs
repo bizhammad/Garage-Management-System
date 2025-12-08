@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GMS_Project.Migrations
 {
     [DbContext(typeof(GMSDbContext))]
-    [Migration("20251207071228_Initial")]
-    partial class Initial
+    [Migration("20251207132919_AddAttendanceSessions")]
+    partial class AddAttendanceSessions
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -33,8 +33,8 @@ namespace GMS_Project.Migrations
                     b.Property<int>("EmployeeId")
                         .HasColumnType("int");
 
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
+                    b.Property<int>("AttendanceId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -58,12 +58,15 @@ namespace GMS_Project.Migrations
                     b.Property<int?>("Absents")
                         .HasColumnType("int");
 
-                    b.Property<DateTime?>("Date")
+                    b.Property<DateTime?>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
 
                     b.HasKey("SessionID");
 
-                    b.ToTable("AttendanceSession");
+                    b.ToTable("AttendanceSessions");
                 });
 
             modelBuilder.Entity("GMS_Project.Models.Booking", b =>
@@ -203,8 +206,9 @@ namespace GMS_Project.Migrations
                         .IsRequired()
                         .HasColumnType("decimal(18, 2)");
 
-                    b.Property<int>("SalaryType")
-                        .HasColumnType("int");
+                    b.Property<string>("SalaryType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Status")
                         .IsRequired()

@@ -1,5 +1,86 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@model GMS_Project.Models.Employee
+
 @{
+    ViewData["Title"] = "Add Employee";
+    Layout = "~/Views/Home/dashLayout.cshtml";
 }
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-lg-10 col-xl-8 mx-auto">
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-dark text-white">
+                    <h3 class="text-center font-weight-light my-2">@ViewData["Title"]</h3>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Add" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <h5 class="mb-3 text-secondary">Employee Details</h5>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="Name" class="form-label fw-bold">Name</label>
+                                <input type="text" class="form-control" id="Name" name="Name" value="@Model?.Name" required />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="Role" class="form-label fw-bold">Role</label>
+                                <input type="text" class="form-control" id="Role" name="Role" value="@Model?.Role" required />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="SalaryType" class="form-label fw-bold">Salary Type</label>
+                                <select class="form-select" id="SalaryType" name="SalaryType" required>
+                                    @if (Model?.SalaryType == "Monthly")
+                                    {
+                                        <option value="Daily">Daily</option>
+                                        <option value="Monthly" selected>Monthly</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="Daily" selected>Daily</option>
+                                        <option value="Monthly">Monthly</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="Salary" class="form-label fw-bold">Salary</label>
+                                <input type="number" step="0.01" class="form-control" id="Salary" name="Salary" value="@Model?.Salary" required />
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="Status" class="form-label fw-bold">Status</label>
+                                <select class="form-select" id="Status" name="Status">
+                                    @if (Model?.Status == "Inactive")
+                                    {
+                                        <option value="Active">Active</option>
+                                        <option value="Inactive" selected>Inactive</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="Active" selected>Active</option>
+                                        <option value="Inactive">Inactive</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Hidden CreatedAt -->
+                        <input type="hidden" name="CreatedAt" value="@DateTime.Now" />
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-dark btn-lg">
+                                <i class="fas fa-plus-circle me-2"></i> Add Employee
+                            </button>
+                            <a href="/employees" class="btn btn-secondary btn-lg mt-2">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

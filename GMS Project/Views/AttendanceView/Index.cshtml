@@ -1,0 +1,166 @@
+﻿@model GMS_Project.ViewModels.ViewAttendanceViewModel
+@{
+    ViewData["Title"] = "View Attendance";
+    Layout = "~/Views/Home/dashLayout.cshtml";
+
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-black text-white">
+                    <h4>View Attendance Records</h4>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Date Selection Form -->
+                    <form asp-action="Index" method="post" id="attendanceForm">
+                        <div class="row mb-4">
+                            <div class="col-md-8">
+                                <div class="form-group">
+                                    <label asp-for="SelectedDate" class="form-label"></label>
+                                    <input asp-for="SelectedDate" type="date"
+                                           max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                           class="form-control"
+                                           id="datePicker" />
+                                    <span asp-validation-for="SelectedDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button type="submit" class="btn btn-dark w-100">
+                                    <i class="fas fa-search"></i> View Attendance
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    @if (TempData["Message"] != null)
+                    {
+                        <div class="alert alert-info">
+                            @TempData["Message"]
+                        </div>
+                    }
+
+                    <!-- Attendance Records Table -->
+                    @if (Model.AttendanceRecords != null && Model.AttendanceRecords.Any())
+                    {
+                        <div class="mt-4">
+                            <h5>
+                                Attendance for @Model.SelectedDate.ToString("dddd, MMMM dd, yyyy")
+                                @if (Model.SessionId.HasValue)
+                                {
+                                    <small class="text-muted">(Session #@Model.SessionId)</small>
+                                    <a asp-action="Edit" asp-route-date="@Model.SelectedDate.ToString("yyyy-MM-dd")"
+                                       class="btn btn-warning btn-sm ms-2">
+                                        <i class="fas fa-edit"></i> Edit Attendance
+                                    </a>
+                                }
+                            </h5>
+
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover mt-3">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Employee ID</th>
+                                            <th>Name</th>
+                                            <th>Role</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var record in Model.AttendanceRecords)
+                                        {
+                                            <tr>
+                                                <td>@record.EmployeeId</td>
+                                                <td>@record.EmployeeName</td>
+                                                <td>@record.Role</td>
+                                                <td>
+                                                    @{
+                                                        var statusClass = record.Status switch
+                                                        {
+                                                            "Present" => "badge bg-success",
+                                                            "Absent" => "badge bg-danger",
+                                                            "Late" => "badge bg-warning",
+                                                            "Half Day" => "badge bg-info",
+                                                            "Leave" => "badge bg-secondary",
+                                                            _ => "badge bg-light text-dark"
+                                                        };
+                                                    }
+                                                    <span class="@statusClass">@record.Status</span>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Summary Statistics -->
+                            @{
+                                var presentCount = Model.AttendanceRecords.Count(r => r.Status == "Present");
+                                var absentCount = Model.AttendanceRecords.Count(r => r.Status == "Absent");
+                                var lateCount = Model.AttendanceRecords.Count(r => r.Status == "Late");
+                                var totalCount = Model.AttendanceRecords.Count;
+                            }
+
+                            <div class="row mt-3">
+                                <div class="col-md-3">
+                                    <div class="card text-white bg-success mb-3">
+                                        <div class="card-body text-center">
+                                            <h5 class="card-title">@presentCount</h5>
+                                            <p class="card-text">Present</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card text-white bg-danger mb-3">
+                                        <div class="card-body text-center">
+                                            <h5 class="card-title">@absentCount</h5>
+                                            <p class="card-text">Absent</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card text-black bg-warning-subtle mb-3">
+                                        <div class="card-body text-center">
+                                            <h5 class="card-title">@lateCount</h5>
+                                            <p class="card-text">Late</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card text-white bg-black mb-3">
+                                        <div class="card-body text-center">
+                                            <h5 class="card-title">@totalCount</h5>
+                                            <p class="card-text">Total Employees</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else if (Model.AttendanceRecords != null && !Model.AttendanceRecords.Any() && Model.SessionId.HasValue)
+                    {
+                        <div class="alert alert-warning mt-4">
+                            No attendance records found for this date.
+                        </div>
+                    }
+                </div>
+                <div class="card-footer text-muted">
+                    <small>Only previous dates can be selected.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+    <script>
+        // Set max date to today
+        document.getElementById('datePicker').max = new Date().toISOString().split('T')[0];
+
+        // Auto-submit when date changes (optional)
+        document.getElementById('datePicker').addEventListener('change', function() {
+            document.getElementById('attendanceForm').submit();
+        });
+    </script>

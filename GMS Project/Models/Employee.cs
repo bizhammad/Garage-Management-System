@@ -18,7 +18,7 @@ namespace GMS_Project.Models
         public string? Role { get; set; }
 
         [Required]
-        public SalaryTypeEnum SalaryType { get; set; }
+        public string? SalaryType { get; set; }
 
         [Required]
         [Column(TypeName = "decimal(18, 2)")] 

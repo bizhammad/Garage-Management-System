@@ -4,6 +4,7 @@ using GMS_Project.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
@@ -11,9 +12,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GMS_Project.Migrations
 {
     [DbContext(typeof(GMSDbContext))]
-    partial class GMSDbContextModelSnapshot : ModelSnapshot
+    [Migration("20251207122903_InitialCreate")]
+    partial class InitialCreate
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -200,8 +203,9 @@ namespace GMS_Project.Migrations
                         .IsRequired()
                         .HasColumnType("decimal(18, 2)");
 
-                    b.Property<int>("SalaryType")
-                        .HasColumnType("int");
+                    b.Property<string>("SalaryType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Status")
                         .IsRequired()
